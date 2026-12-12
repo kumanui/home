@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>パソコン画面</title>
+<meta name="claude:search" content="真っ白のデスクトップ背景と青いタスクバーがあるパソコン画面のモックです。タスクバーの一番左の🧸を押すと黒いスタートメニューが開き、「⚙️ 設定」から設定ウィンドウを開けます。設定では背景やタスクバーなど各部分の色を色コードで変えられ、変えた色はブラウザに保存されます。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --desktop: #ffffff;
+    --menu-text: #ffffff;
+    --win-text: #000000;
+    --taskbar: #1e6fe0;
+    --menu-bg: #000000;
+    --bar-bg: #f0f0f0;
+    --body-bg: #ffffff;
+    --taskbar-hover: color-mix(in srgb, var(--taskbar) 85%, white);
+    --taskbar-active: color-mix(in srgb, var(--taskbar) 80%, black);
+    --taskbar-h: 48px;
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--desktop);
+    overflow: hidden;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  }
+  .desktop { position: fixed; inset: 0; background: var(--desktop); }
+
+  .taskbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--taskbar);
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    z-index: 100000;
+  }
+  .start {
+    width: var(--taskbar-h);
+    height: var(--taskbar-h);
+    border: 0;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background .12s;
+  }
+  .start:hover { background: var(--taskbar-hover); }
+  .start:active { background: var(--taskbar-active); }
+  .start:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .start[aria-expanded="true"] { background: var(--taskbar-active); }
+
+  .start-menu {
+    position: fixed;
+    left: 0;
+    bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    width: min(320px, 100%);
+    height: min(420px, calc(100% - var(--taskbar-h) - env(safe-area-inset-bottom, 0px)));
+    box-sizing: border-box;
+    background: var(--menu-bg);
+    border: 2px solid #808080;
+    z-index: 99999;
+  }
+  .start-menu[hidden] { display: none; }
+  .menu-item {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--menu-text);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu-item:hover { background: color-mix(in srgb, var(--menu-bg) 88%, var(--menu-text)); }
+  .menu-item:focus-visible { outline: 2px solid var(--menu-text); outline-offset: -2px; }
+
+  .task-items {
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    transform: translateX(-50%);
+    display: flex;
+  }
+  .task-item {
+    position: relative;
+    width: var(--taskbar-h);
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .task-item:hover { background: var(--taskbar-hover); }
+  .task-item::after {
+    content: "";
+    position: absolute;
+    left: 10px; right: 10px; bottom: 3px;
+    height: 3px;
+    background: #ffffff;
+  }
+  .task-item:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+  .windows {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .window {
+    grid-area: 1 / 1;
+    pointer-events: auto;
+    width: min(560px, 92%);
+    height: min(380px, 90%);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: var(--body-bg);
+    border: 2px solid #808080;
+  }
+  .window-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    flex: none;
+    background: var(--bar-bg);
+    border-bottom: 2px solid #808080;
+    color: var(--win-text);
+  }
+  .window-title { padding-left: 12px; font-size: 15px; }
+  .window-close {
+    width: 48px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .window-close:hover { background: #e04040; color: #ffffff; }
+  .window-close:focus-visible { outline: 2px solid var(--win-text); outline-offset: -3px; }
+  .window-body {
+    flex: 1;
+    min-height: 0;
+    background: var(--body-bg);
+    color: var(--win-text);
+  }
+  .window-body.settings { padding: 14px 16px; overflow: auto; box-sizing: border-box; }
+
+  .settings h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+  .color-row {
+    display: grid;
+    grid-template-columns: 1fr 36px 104px;
+    gap: 8px;
+    align-items: center;
+    margin: 6px 0;
+    font-size: 14px;
+  }
+  .color-row input[type="color"] {
+    width: 36px; height: 28px; padding: 0;
+    border: 1px solid #808080; background: #fff; cursor: pointer;
+  }
+  .color-row input[type="text"] {
+    width: 100%; box-sizing: border-box; padding: 4px 6px;
+    border: 1px solid #808080; background: #fff; color: #000;
+    font: 13px ui-monospace, Menlo, Consolas, monospace;
+  }
+  .color-row input[type="text"].invalid { border-color: #d00; outline: 1px solid #d00; }
+  .reset {
+    margin-top: 10px; padding: 6px 12px;
+    border: 1px solid #808080; background: #fff; color: #000;
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .hint { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+  .settings-item {
+    display: block; width: 100%; padding: 10px 12px;
+    border: 1px solid #808080; background: transparent; color: inherit;
+    font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+  }
+  .settings-item:hover, .back:hover {
+    background: color-mix(in srgb, var(--body-bg) 90%, var(--win-text));
+  }
+  .back {
+    margin: 0 0 10px; padding: 4px 10px;
+    border: 1px solid #808080; background: transparent; color: inherit;
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <main class="desktop"></main>
+  <div class="taskbar">
+    <button class="start" type="button" aria-label="スタート" aria-expanded="false" aria-controls="start-menu">🧸</button>
+    <div class="task-items" id="task-items"></div>
+  </div>
+  <div class="windows" id="windows"></div>
+  <div class="start-menu" id="start-menu" hidden>
+    <button class="menu-item" type="button" data-window="settings">⚙️ 設定</button>
+  </div>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.querySelector('.start');
+      var menu = document.getElementById('start-menu');
+
+      /* ---------- スタートメニュー ---------- */
+      function setOpen(open) {
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setOpen(menu.hidden);
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.hidden && !menu.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setOpen(false);
+      });
+
+      /* ---------- 色の設定 ---------- */
+      var colorDefs = [
+        { cssVar: '--desktop',   label: '背景',               def: '#ffffff' },
+        { cssVar: '--menu-text', label: '文字色(メニュー)',   def: '#ffffff' },
+        { cssVar: '--win-text',  label: '文字色(ウィンドウ)', def: '#000000' },
+        { cssVar: '--taskbar',   label: 'タスクバー',         def: '#1e6fe0' },
+        { cssVar: '--menu-bg',   label: 'スタートメニュー',   def: '#000000' },
+        { cssVar: '--bar-bg',    label: 'ウィンドウ上部',     def: '#f0f0f0' },
+        { cssVar: '--body-bg',   label: 'ウィンドウ本体',     def: '#ffffff' }
+      ];
+      var colors = {};
+      colorDefs.forEach(function (d) { colors[d.cssVar] = d.def; });
+
+      function normalizeHex(v) {
+        v = v.trim().toLowerCase();
+        if (/^#[0-9a-f]{3}$/.test(v)) {
+          v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+        }
+        return /^#[0-9a-f]{6}$/.test(v) ? v : null;
+      }
+      var STORE_KEY = 'pc-screen-colors';
+      function saveColors() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(colors)); } catch (e) {}
+      }
+      function clearSaved() {
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      }
+      function loadColors() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          var saved = JSON.parse(raw);
+          colorDefs.forEach(function (d) {
+            var hex = typeof saved[d.cssVar] === 'string' ? normalizeHex(saved[d.cssVar]) : null;
+            if (hex) {
+              colors[d.cssVar] = hex;
+              root.style.setProperty(d.cssVar, hex);
+            }
+          });
+        } catch (e) {}
+      }
+      function applyColor(cssVar, hex) {
+        colors[cssVar] = hex;
+        root.style.setProperty(cssVar, hex);
+        saveColors();
+      }
+      loadColors();
+
+      function renderSettings(body) {
+        body.classList.add('settings');
+        function showList() {
+          body.textContent = '';
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'settings-item';
+          item.textContent = '色などの変更';
+          item.addEventListener('click', showColors);
+          body.appendChild(item);
+        }
+        function showColors() {
+          body.textContent = '';
+          renderColors(body, showList);
+        }
+        showList();
+      }
+
+      function renderColors(body, onBack) {
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'back';
+        back.textContent = '‹ 戻る';
+        back.addEventListener('click', onBack);
+        body.appendChild(back);
+        var h = document.createElement('h2');
+        h.textContent = '色などの変更';
+        body.appendChild(h);
+
+        var inputs = [];
+        colorDefs.forEach(function (d) {
+          var row = document.createElement('div');
+          row.className = 'color-row';
+          var label = document.createElement('span');
+          label.textContent = d.label;
+          var picker = document.createElement('input');
+          picker.type = 'color';
+          picker.value = colors[d.cssVar];
+          picker.setAttribute('aria-label', d.label + 'の色を選ぶ');
+          var text = document.createElement('input');
+          text.type = 'text';
+          text.value = colors[d.cssVar];
+          text.spellcheck = false;
+          text.maxLength = 7;
+          text.setAttribute('aria-label', d.label + 'の色コード');
+
+          picker.addEventListener('input', function () {
+            text.value = picker.value;
+            text.classList.remove('invalid');
+            applyColor(d.cssVar, picker.value);
+          });
+          text.addEventListener('input', function () {
+            var hex = normalizeHex(text.value);
+            if (hex) {
+              text.classList.remove('invalid');
+              picker.value = hex;
+              applyColor(d.cssVar, hex);
+            } else {
+              text.classList.add('invalid');
+            }
+          });
+          text.addEventListener('blur', function () {
+            text.value = colors[d.cssVar];
+            text.classList.remove('invalid');
+          });
+
+          row.appendChild(label);
+          row.appendChild(picker);
+          row.appendChild(text);
+          body.appendChild(row);
+          inputs.push({ d: d, picker: picker, text: text });
+        });
+
+        var reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'reset';
+        reset.textContent = '初期の色に戻す';
+        reset.addEventListener('click', function () {
+          inputs.forEach(function (i) {
+            colors[i.d.cssVar] = i.d.def;
+            root.style.removeProperty(i.d.cssVar);
+            i.picker.value = i.d.def;
+            i.text.value = i.d.def;
+            i.text.classList.remove('invalid');
+          });
+          clearSaved();
+        });
+        body.appendChild(reset);
+
+        var hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = '色コードは #1e6fe0 や #fff の形で入力します。';
+        body.appendChild(hint);
+      }
+
+      /* ---------- ウィンドウ共通の仕組み ----------
+         上部左に「アイコン 名前」、上部右に「✕」、本体は空。
+         render を指定したウィンドウだけ本体に中身が入る。 */
+      var defs = {
+        settings: { icon: '⚙️', title: '設定', render: renderSettings }
+      };
+      var windowsEl = document.getElementById('windows');
+      var taskItems = document.getElementById('task-items');
+      var openWins = {};
+      var topZ = 1;
+
+      function focusWindow(id) {
+        topZ += 1;
+        openWins[id].win.style.zIndex = topZ;
+      }
+      function closeWindow(id) {
+        var w = openWins[id];
+        if (!w) return;
+        w.win.remove();
+        w.task.remove();
+        delete openWins[id];
+      }
+      function openWindow(id) {
+        if (openWins[id]) { focusWindow(id); return; }
+        var def = defs[id];
+        var win = document.createElement('section');
+        win.className = 'window';
+        win.setAttribute('role', 'dialog');
+        win.setAttribute('aria-label', def.title);
+
+        var bar = document.createElement('div');
+        bar.className = 'window-bar';
+        var title = document.createElement('span');
+        title.className = 'window-title';
+        title.textContent = def.icon + ' ' + def.title;
+        var close = document.createElement('button');
+        close.className = 'window-close';
+        close.type = 'button';
+        close.setAttribute('aria-label', 'ウィンドウを閉じる');
+        close.textContent = '✕';
+        close.addEventListener('click', function () { closeWindow(id); });
+        bar.appendChild(title);
+        bar.appendChild(close);
+
+        var body = document.createElement('div');
+        body.className = 'window-body';
+        if (def.render) def.render(body);
+
+        win.appendChild(bar);
+        win.appendChild(body);
+        win.addEventListener('mousedown', function () { focusWindow(id); });
+        windowsEl.appendChild(win);
+
+        var task = document.createElement('button');
+        task.className = 'task-item';
+        task.type = 'button';
+        task.setAttribute('aria-label', def.title);
+        task.textContent = def.icon;
+        task.addEventListener('click', function () { focusWindow(id); });
+        taskItems.appendChild(task);
+
+        openWins[id] = { win: win, task: task };
+        focusWindow(id);
+      }
+
+      menu.addEventListener('click', function (e) {
+        var item = e.target.closest('[data-window]');
+        if (!item) return;
+        setOpen(false);
+        openWindow(item.getAttribute('data-window'));
+      });
+    })();
+  </script>
+</body>
+</html>
