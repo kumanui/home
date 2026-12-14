@@ -1,0 +1,3462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>パソコン画面</title>
+<meta name="claude:search" content="真っ白のデスクトップ背景と青いタスクバーがあるパソコン画面のモックです。タスクバーの一番左の🧸を押すと黒いスタートメニューが開き、「⚙️ 設定」から設定ウィンドウを開けます。設定では背景やタスクバーなど各部分の色を色コードで変えられ、変えた色はブラウザに保存されます。壁紙とスタートボタンは好きな画像にでき、画像もブラウザに保存されます。タスクバーの右には年月日と時刻が文字で表示され、設定の「時刻」でUTCからの差を指定したり、年や月を非表示にしたりできます。ウィンドウは上部をつかんで動かせ、□を押すと四隅をドラッグして大きさを変えられ、もう一度押すとその形で固定されます。スタートメニューの📝メモ帳では、文章を書いて、アプリ内(.tex)かパソコン(好きな拡張子)に保存でき、パソコンのファイルも開けます。📋文書書きでは、文字の大きさや色を変えながら文章を書いて、.letx で保存できます。📁エクスプローラでは、保存したファイルを「ホーム」と「文書」フォルダで見られます。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --desktop: #ffffff;
+    --desktop-text: #000000;
+    --menu-text: #ffffff;
+    --win-text: #000000;
+    --taskbar: #1e6fe0;
+    --menu-bg: #000000;
+    --bar-bg: #f0f0f0;
+    --body-bg: #ffffff;
+    --taskbar-hover: color-mix(in srgb, var(--taskbar) 85%, white);
+    --taskbar-active: color-mix(in srgb, var(--taskbar) 80%, black);
+    --taskbar-h: 48px;
+    --taskbar-text: #ffffff;
+  }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--desktop);
+    overflow: hidden;
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  }
+  .desktop {
+    position: fixed; inset: 0;
+    background-color: var(--desktop);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .start-img { width: 32px; height: 32px; object-fit: contain; display: block; }
+  [data-app-icon] > img {
+    width: 1.15em; height: 1.15em; object-fit: contain;
+    display: inline-block; vertical-align: -0.2em;
+  }
+
+  .taskbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--taskbar);
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    z-index: 100000;
+  }
+  .start {
+    width: var(--taskbar-h);
+    height: var(--taskbar-h);
+    border: 0;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background .12s;
+  }
+  .start:hover { background: var(--taskbar-hover); }
+  .start:active { background: var(--taskbar-active); }
+  .start:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .start[aria-expanded="true"] { background: var(--taskbar-active); }
+
+  .start-menu {
+    position: fixed;
+    left: 0;
+    bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    width: min(320px, 100%);
+    height: min(420px, calc(100% - var(--taskbar-h) - env(safe-area-inset-bottom, 0px)));
+    box-sizing: border-box;
+    background: var(--menu-bg);
+    border: 2px solid #808080;
+    z-index: 99999;
+  }
+  .start-menu[hidden] { display: none; }
+  .menu-item {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--menu-text);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu-item:hover { background: color-mix(in srgb, var(--menu-bg) 88%, var(--menu-text)); }
+  .menu-item:focus-visible { outline: 2px solid var(--menu-text); outline-offset: -2px; }
+  .menu-row { display: flex; align-items: stretch; }
+  .menu-row .menu-item { flex: 1; width: auto; }
+  .pin {
+    width: 44px;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+    cursor: pointer;
+    opacity: .4;
+  }
+  .pin:hover { background: color-mix(in srgb, var(--menu-bg) 88%, var(--menu-text)); opacity: .8; }
+  .pin[aria-pressed="true"] { opacity: 1; }
+  .pin:focus-visible { outline: 2px solid var(--menu-text); outline-offset: -2px; }
+
+  .task-items {
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    transform: translateX(-50%);
+    display: flex;
+  }
+  .task-item {
+    position: relative;
+    width: var(--taskbar-h);
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .task-item:hover { background: var(--taskbar-hover); }
+  .task-item.open::after, .task-item.min::after {
+    content: "";
+    position: absolute;
+    left: 10px; right: 10px; bottom: 3px;
+    height: 3px;
+    background: #ffffff;
+  }
+  .task-item.min::after { background: #000000; }
+  .task-item:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .window.minimized { display: none; }
+
+  .windows {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .window {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: auto;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: var(--body-bg);
+    border: 2px solid #808080;
+  }
+  .window-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    flex: none;
+    background: var(--bar-bg);
+    border-bottom: 2px solid #808080;
+    color: var(--win-text);
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+  }
+  .window-title { padding-left: 12px; font-size: 15px; }
+  .window-left { display: flex; align-items: center; height: 100%; }
+  .window-back {
+    height: 100%;
+    width: 40px;
+    margin-left: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .window-back:hover { background: color-mix(in srgb, var(--bar-bg) 85%, var(--win-text)); }
+  .window-back:focus-visible { outline: 2px solid var(--win-text); outline-offset: -3px; }
+  .window-body.notepad {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    box-sizing: border-box;
+  }
+  .np-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+  .np-bar input[type="text"] {
+    min-width: 0; padding: 4px 6px; border: 1px solid #808080;
+    background: #fff; color: #000; font: inherit; font-size: 13px;
+  }
+  .np-name { width: 140px; }
+  .np-ext { width: 64px; }
+  .np-text {
+    flex: 1; min-height: 0; resize: none; box-sizing: border-box; padding: 8px;
+    border: 1px solid #808080; background: var(--body-bg); color: var(--win-text);
+    font: 14px/1.5 ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  }
+  .np-msg { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+  .np-msg:empty { display: none; }
+  .np-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .np-row { display: flex; gap: 6px; margin: 6px 0; }
+  .np-row .settings-item { flex: 1; width: auto; }
+  .window-body.calc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    box-sizing: border-box;
+    outline: none;
+  }
+  .calc-display {
+    border: 1px solid #808080;
+    padding: 6px 10px;
+    text-align: right;
+    overflow-x: auto;
+    flex: none;
+  }
+  .calc-note { font-size: 13px; opacity: .7; white-space: nowrap; }
+  .calc-expr { font-size: clamp(22px, 5vmin, 40px); white-space: nowrap; min-height: 1.3em; }
+  .calc-keys {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .calc-key {
+    min-width: 0;
+    border: 1px solid #808080;
+    background: color-mix(in srgb, var(--body-bg) 92%, var(--win-text));
+    color: var(--win-text);
+    font: inherit;
+    font-size: clamp(16px, 3.5vmin, 30px);
+    cursor: pointer;
+  }
+  .calc-key:hover { background: color-mix(in srgb, var(--body-bg) 82%, var(--win-text)); }
+  .calc-key:active { background: color-mix(in srgb, var(--body-bg) 72%, var(--win-text)); }
+  .calc-key:focus-visible { outline: 2px solid var(--win-text); outline-offset: -3px; }
+  .calc-eq { background: var(--taskbar); color: var(--taskbar-text); border-color: var(--taskbar); }
+  .calc-eq:hover { background: var(--taskbar-hover); }
+  .calc-eq:active { background: var(--taskbar-active); }
+  .window-body.doc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    box-sizing: border-box;
+  }
+  .doc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; flex: none; }
+  .doc-size {
+    padding: 4px 6px; border: 1px solid #808080; background: #fff; color: #000;
+    font: inherit; font-size: 13px;
+  }
+  .doc-color { width: 36px; height: 28px; padding: 0; border: 1px solid #808080; background: #fff; cursor: pointer; }
+  .doc-hex {
+    width: 84px; box-sizing: border-box; padding: 4px 6px; border: 1px solid #808080;
+    background: #fff; color: #000; font: 13px ui-monospace, Menlo, Consolas, monospace;
+  }
+  .doc-hex.invalid { border-color: #d00; outline: 1px solid #d00; }
+  .doc-scroll {
+    flex: 1; min-height: 0; overflow: auto; padding: 12px;
+    border: 1px solid #808080;
+    background: color-mix(in srgb, var(--body-bg) 85%, var(--win-text));
+  }
+  .doc-paper {
+    box-sizing: border-box;
+    min-height: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 28px 36px;
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #808080;
+    font: 16px/1.7 "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    outline: none;
+    overflow-wrap: anywhere;
+  }
+  /* 書く向き: 上から(縦書き) / 下から(縦書きを逆向き) / 右から(横書きを逆向き) */
+  .doc-paper[data-dir="top"],
+  .doc-paper[data-dir="bottom"] {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    height: 100%;
+    min-width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .doc-paper[data-dir="bottom"] { direction: rtl; unicode-bidi: bidi-override; }
+  .doc-paper[data-dir="right"] { direction: rtl; unicode-bidi: bidi-override; }
+  .desktop-icons {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 12px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .dicon {
+    pointer-events: auto;
+    width: 88px;
+    padding: 6px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--desktop-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: center;
+    cursor: default;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    user-select: none;
+  }
+  .dicon:hover { background: color-mix(in srgb, var(--desktop) 88%, var(--desktop-text)); }
+  .dicon:focus-visible {
+    outline: none;
+    border-color: var(--desktop-text);
+    background: color-mix(in srgb, var(--desktop) 80%, var(--desktop-text));
+  }
+  .dglyph { position: relative; font-size: 32px; line-height: 1; }
+  .dbadge {
+    position: absolute; left: -4px; bottom: -4px;
+    font-size: 11px; line-height: 1; padding: 1px 2px;
+    background: #ffffff; color: #000000; border: 1px solid #808080;
+  }
+  .dlabel { max-height: 2.8em; overflow: hidden; overflow-wrap: anywhere; }
+  .drop-over { outline: 2px dashed #1e6fe0; outline-offset: -2px; }
+  .desktop.drop-over { outline-offset: -4px; }
+  /* 右クリックメニュー */
+  .ctx {
+    position: fixed;
+    z-index: 200000;
+    min-width: 200px;
+    max-width: 320px;
+    background: var(--menu-bg);
+    color: var(--menu-text);
+    border: 2px solid #808080;
+    padding: 2px 0;
+    font-size: 14px;
+  }
+  .ctx-item {
+    display: block; width: 100%; padding: 8px 14px; border: 0;
+    background: transparent; color: inherit; font: inherit; font-size: 14px;
+    text-align: left; cursor: pointer;
+  }
+  .ctx-item:hover:not(:disabled) { background: color-mix(in srgb, var(--menu-bg) 88%, var(--menu-text)); }
+  .ctx-item:focus-visible { outline: 2px solid var(--menu-text); outline-offset: -2px; }
+  .ctx-item:disabled { opacity: .6; cursor: default; }
+  .ctx-text { padding: 8px 14px; font-size: 13px; overflow-wrap: anywhere; }
+  .ctx-row { display: flex; gap: 8px; padding: 0 14px 10px; }
+  /* タスクバーを上にしたとき */
+  :root[data-taskbar="top"] .taskbar {
+    top: 0; bottom: auto; padding-bottom: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(var(--taskbar-h) + env(safe-area-inset-top, 0px));
+  }
+  :root[data-taskbar="top"] .start-menu {
+    bottom: auto;
+    top: calc(var(--taskbar-h) + env(safe-area-inset-top, 0px));
+    height: min(420px, calc(100% - var(--taskbar-h) - env(safe-area-inset-top, 0px)));
+  }
+  :root[data-taskbar="top"] .windows,
+  :root[data-taskbar="top"] .desktop-icons {
+    top: calc(var(--taskbar-h) + env(safe-area-inset-top, 0px));
+    bottom: 0;
+  }
+  /* ペイント */
+  .window-body.paint {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    box-sizing: border-box;
+    outline: none;
+  }
+  .pt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; flex: none; }
+  .pt-row select, .pt-row input[type="number"], .pt-row input[type="text"] {
+    padding: 3px 5px; border: 1px solid #808080; background: #fff; color: #000; font: inherit; font-size: 13px;
+  }
+  .pt-row input[type="number"] { width: 64px; }
+  .pt-row .mini:disabled { opacity: .45; cursor: default; }
+  .pt-tool[aria-pressed="true"] { outline: 2px solid #1e6fe0; background: #dbe8fb; }
+  .pt-cur { width: 28px; height: 28px; border: 1px solid #808080; box-sizing: border-box; }
+  .pt-swatches { display: flex; flex-wrap: wrap; gap: 2px; flex: none; }
+  .pt-sw { width: 18px; height: 18px; padding: 0; border: 1px solid #808080; cursor: pointer; box-sizing: border-box; }
+  .pt-sw[aria-pressed="true"] { outline: 2px solid #000; outline-offset: 1px; }
+  .pt-stage {
+    flex: 1; min-height: 0; overflow: auto; text-align: center; padding: 8px;
+    border: 1px solid #808080;
+    background: color-mix(in srgb, var(--body-bg) 85%, var(--win-text));
+  }
+  .pt-wrap { position: relative; display: inline-block; line-height: 0; }
+  .pt-wrap canvas { max-width: 100%; height: auto; background: #fff; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px #808080; }
+  .paint-text {
+    position: absolute; margin: 0; padding: 0; min-width: 80px;
+    border: 1px dashed #1e6fe0; background: rgba(255, 255, 255, .85);
+    font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif; line-height: 1.2; outline: none;
+  }
+  .window-body.explorer { display: flex; padding: 0; }
+  .ex-side { width: 150px; flex: none; border-right: 2px solid #808080; padding: 8px; box-sizing: border-box; overflow: auto; }
+  .ex-folder {
+    display: block; width: 100%; padding: 8px 10px; margin-bottom: 4px;
+    border: 1px solid transparent; background: transparent; color: inherit;
+    font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  }
+  .ex-folder:hover { background: color-mix(in srgb, var(--body-bg) 90%, var(--win-text)); }
+  .ex-folder[aria-current="true"] {
+    border-color: #808080;
+    background: color-mix(in srgb, var(--body-bg) 85%, var(--win-text));
+  }
+  .ex-main { flex: 1; min-width: 0; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+  .ex-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ex-head h2 { margin: 0; font-size: 15px; }
+  .ex-sub { margin: 10px 0 6px; font-size: 13px; opacity: .75; }
+  .window-right { display: flex; height: 100%; }
+  .window-fit {
+    width: 48px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .window-fit:hover { background: color-mix(in srgb, var(--bar-bg) 85%, var(--win-text)); }
+  .window-fit[aria-pressed="true"] { background: color-mix(in srgb, var(--bar-bg) 75%, var(--win-text)); }
+  .window-fit:focus-visible { outline: 2px solid var(--win-text); outline-offset: -3px; }
+  .corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 1px solid #808080;
+    background: var(--bar-bg);
+    color: var(--win-text);
+    font-size: 20px;
+    line-height: 26px;
+    text-align: center;
+    user-select: none;
+    touch-action: none;
+    z-index: 1;
+  }
+  .window:not(.resizing) .corner { display: none; }
+  .corner-tl { left: 0; top: 42px; cursor: nwse-resize; }
+  .corner-tr { right: 0; top: 42px; cursor: nesw-resize; }
+  .corner-bl { left: 0; bottom: 0; cursor: nesw-resize; }
+  .corner-br { right: 0; bottom: 0; cursor: nwse-resize; }
+  .window-close {
+    width: 48px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .window-close:hover { background: #e04040; color: #ffffff; }
+  .window-close:focus-visible { outline: 2px solid var(--win-text); outline-offset: -3px; }
+  .window-body {
+    flex: 1;
+    min-height: 0;
+    background: var(--body-bg);
+    color: var(--win-text);
+  }
+  .window-body.settings { padding: 14px 16px; overflow: auto; box-sizing: border-box; }
+
+  .settings h2 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+  .color-row {
+    display: grid;
+    grid-template-columns: 1fr 36px 104px;
+    gap: 8px;
+    align-items: center;
+    margin: 6px 0;
+    font-size: 14px;
+  }
+  .color-row input[type="color"] {
+    width: 36px; height: 28px; padding: 0;
+    border: 1px solid #808080; background: #fff; cursor: pointer;
+  }
+  .color-row input[type="text"] {
+    width: 100%; box-sizing: border-box; padding: 4px 6px;
+    border: 1px solid #808080; background: #fff; color: #000;
+    font: 13px ui-monospace, Menlo, Consolas, monospace;
+  }
+  .color-row input[type="text"].invalid { border-color: #d00; outline: 1px solid #d00; }
+  .reset {
+    margin-top: 10px; padding: 6px 12px;
+    border: 1px solid #808080; background: #fff; color: #000;
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .hint { margin: 8px 0 0; font-size: 12px; opacity: .75; }
+  .hint:empty { display: none; }
+  .clock {
+    margin-left: auto;
+    padding: 0 14px;
+    color: var(--taskbar-text);
+    font-size: 14px;
+    white-space: nowrap;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .time-row select, .time-row input[type="number"] {
+    padding: 4px 6px; border: 1px solid #808080; background: #fff; color: #000;
+    font: inherit; font-size: 13px;
+  }
+  .time-row input[type="number"] { width: 64px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; cursor: pointer; }
+  .image-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+  .image-row span { flex: 1; }
+  .mini {
+    padding: 5px 10px; border: 1px solid #808080; background: #fff; color: #000;
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .settings-item {
+    display: block; width: 100%; padding: 10px 12px;
+    border: 1px solid #808080; background: transparent; color: inherit;
+    font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+  }
+  .settings-item:hover, .back:hover {
+    background: color-mix(in srgb, var(--body-bg) 90%, var(--win-text));
+  }
+  .back {
+    margin: 0 0 10px; padding: 4px 10px;
+    border: 1px solid #808080; background: transparent; color: inherit;
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <main class="desktop"></main>
+  <div class="taskbar">
+    <button class="start" type="button" aria-label="スタート" aria-expanded="false" aria-controls="start-menu">🧸</button>
+    <div class="task-items" id="task-items"></div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="windows" id="windows"></div>
+  <div class="start-menu" id="start-menu" hidden></div>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.querySelector('.start');
+      var menu = document.getElementById('start-menu');
+
+      /* ---------- スタートメニュー ---------- */
+      function setOpen(open) {
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setOpen(menu.hidden);
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.hidden && !menu.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setOpen(false);
+      });
+
+      /* ---------- 色の設定 ---------- */
+      var colorDefs = [
+        { cssVar: '--desktop',   label: '背景',               def: '#ffffff' },
+        { cssVar: '--desktop-text', label: '文字色(デスクトップ)', def: '#000000' },
+        { cssVar: '--menu-text', label: '文字色(メニュー)',   def: '#ffffff' },
+        { cssVar: '--win-text',  label: '文字色(ウィンドウ)', def: '#000000' },
+        { cssVar: '--taskbar-text', label: '文字色(タスクバー)', def: '#ffffff' },
+        { cssVar: '--taskbar',   label: 'タスクバー',         def: '#1e6fe0' },
+        { cssVar: '--menu-bg',   label: 'スタートメニュー',   def: '#000000' },
+        { cssVar: '--bar-bg',    label: 'ウィンドウ上部',     def: '#f0f0f0' },
+        { cssVar: '--body-bg',   label: 'ウィンドウ本体',     def: '#ffffff' }
+      ];
+      var colors = {};
+      colorDefs.forEach(function (d) { colors[d.cssVar] = d.def; });
+
+      function normalizeHex(v) {
+        v = v.trim().toLowerCase();
+        if (/^#[0-9a-f]{3}$/.test(v)) {
+          v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+        }
+        return /^#[0-9a-f]{6}$/.test(v) ? v : null;
+      }
+      var STORE_KEY = 'pc-screen-colors';
+      function saveColors() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(colors)); } catch (e) {}
+      }
+      function clearSaved() {
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      }
+      function loadColors() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          var saved = JSON.parse(raw);
+          colorDefs.forEach(function (d) {
+            var hex = typeof saved[d.cssVar] === 'string' ? normalizeHex(saved[d.cssVar]) : null;
+            if (hex) {
+              colors[d.cssVar] = hex;
+              root.style.setProperty(d.cssVar, hex);
+            }
+          });
+        } catch (e) {}
+      }
+      function applyColor(cssVar, hex) {
+        colors[cssVar] = hex;
+        root.style.setProperty(cssVar, hex);
+        saveColors();
+      }
+      loadColors();
+
+      /* ---------- 画像(壁紙・スタートボタン) / IndexedDB ---------- */
+      var desktopEl = document.querySelector('.desktop');
+      var imageUrls = { wallpaper: null, startButton: null };
+
+      function openDb() {
+        return new Promise(function (resolve, reject) {
+          if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+          var r = indexedDB.open('kumanui', 3);
+          r.onupgradeneeded = function () {
+            var db = r.result;
+            if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
+            if (!db.objectStoreNames.contains('notes')) db.createObjectStore('notes');
+            if (!db.objectStoreNames.contains('shortcuts')) db.createObjectStore('shortcuts');
+          };
+          r.onsuccess = function () { resolve(r.result); };
+          r.onerror = function () { reject(r.error); };
+        });
+      }
+      function idbRun(store, mode, fn) {
+        return openDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction(store, mode);
+            var req = fn(tx.objectStore(store));
+            tx.oncomplete = function () { resolve(req.result); };
+            tx.onerror = function () { reject(tx.error); };
+            tx.onabort = function () { reject(tx.error); };
+          });
+        });
+      }
+      function idbGet(key) { return idbRun('images', 'readonly', function (s) { return s.get(key); }); }
+      function idbSet(key, blob) { return idbRun('images', 'readwrite', function (s) { return s.put(blob, key); }); }
+      function idbDel(key) { return idbRun('images', 'readwrite', function (s) { return s.delete(key); }); }
+      function noteGet(key) { return idbRun('notes', 'readonly', function (s) { return s.get(key); }); }
+      function notePut(key, rec) { return idbRun('notes', 'readwrite', function (s) { return s.put(rec, key); }); }
+      function noteDel(key) { return idbRun('notes', 'readwrite', function (s) { return s.delete(key); }); }
+      function noteList() { return idbRun('notes', 'readonly', function (s) { return s.getAll(); }); }
+      function scList() { return idbRun('shortcuts', 'readonly', function (s) { return s.getAll(); }); }
+      function scPut(key, rec) { return idbRun('shortcuts', 'readwrite', function (s) { return s.put(rec, key); }); }
+      function scDel(key) { return idbRun('shortcuts', 'readwrite', function (s) { return s.delete(key); }); }
+
+      function applyImage(kind, blob) {
+        if (kind.indexOf('app:') === 0) { applyAppIcon(kind.slice(4), blob); return; }
+        if (imageUrls[kind]) { URL.revokeObjectURL(imageUrls[kind]); imageUrls[kind] = null; }
+        var url = blob ? URL.createObjectURL(blob) : null;
+        imageUrls[kind] = url;
+        if (kind === 'wallpaper') {
+          desktopEl.style.backgroundImage = url ? 'url("' + url + '")' : '';
+        } else {
+          btn.textContent = '';
+          if (url) {
+            var img = document.createElement('img');
+            img.className = 'start-img';
+            img.alt = '';
+            img.src = url;
+            btn.appendChild(img);
+          } else {
+            btn.textContent = '🧸';
+          }
+        }
+      }
+
+      function addImageRow(body, kind, label) {
+        var row = document.createElement('div');
+        row.className = 'image-row';
+        var name = document.createElement('span');
+        name.textContent = label;
+        var file = document.createElement('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        file.hidden = true;
+        var pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'mini';
+        pick.textContent = '画像を選ぶ';
+        pick.setAttribute('aria-label', label + 'の画像を選ぶ');
+        var clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'mini';
+        clear.textContent = 'なし';
+        clear.setAttribute('aria-label', label + 'の画像をなしにする');
+        var note = document.createElement('p');
+        note.className = 'hint';
+
+        pick.addEventListener('click', function () { file.click(); });
+        file.addEventListener('change', function () {
+          var f = file.files && file.files[0];
+          if (!f) return;
+          if (f.type.indexOf('image/') !== 0) {
+            note.textContent = '画像ファイルを選んでください。';
+            file.value = '';
+            return;
+          }
+          applyImage(kind, f);
+          note.textContent = '';
+          idbSet(kind, f).then(function () {
+            note.textContent = '保存しました。';
+          }).catch(function () {
+            note.textContent = 'この環境では画像を保存できません。今回だけ反映されます。';
+          });
+          file.value = '';
+        });
+        clear.addEventListener('click', function () {
+          applyImage(kind, null);
+          note.textContent = '';
+          idbDel(kind).catch(function () {});
+        });
+
+        row.appendChild(name);
+        row.appendChild(pick);
+        row.appendChild(clear);
+        row.appendChild(file);
+        body.appendChild(row);
+        body.appendChild(note);
+      }
+
+      /* ---------- アプリのアイコン画像 ---------- */
+      var appIconUrls = {};
+      function setIcon(el, id) {
+        el.textContent = '';
+        if (appIconUrls[id]) {
+          var img = document.createElement('img');
+          img.alt = '';
+          img.src = appIconUrls[id];
+          el.appendChild(img);
+        } else {
+          el.textContent = defs[id].icon;
+        }
+      }
+      function refreshAppIcons(id) {
+        document.querySelectorAll('[data-app-icon="' + id + '"]').forEach(function (el) {
+          setIcon(el, id);
+        });
+      }
+      function applyAppIcon(id, blob) {
+        if (appIconUrls[id]) { URL.revokeObjectURL(appIconUrls[id]); delete appIconUrls[id]; }
+        if (blob) appIconUrls[id] = URL.createObjectURL(blob);
+        refreshAppIcons(id);
+      }
+      function renderAppImages(body) {
+        var h = document.createElement('h2');
+        h.textContent = 'アプリ画像の変更';
+        body.appendChild(h);
+        Object.keys(defs).forEach(function (id) {
+          addImageRow(body, 'app:' + id, defs[id].icon + ' ' + defs[id].title);
+        });
+        var hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = '各アプリのアイコンを好きな画像に変えられます。「なし」で元の絵文字に戻ります。';
+        body.appendChild(hint);
+      }
+
+      /* ---------- 時計(標準はUTC) ---------- */
+      var TIME_KEY = 'kumanui-time';
+      var timeCfg = { sign: 1, h: 0, m: 0, showYear: true, showMonth: true };
+      var clockEl = document.getElementById('clock');
+
+      function saveTime() {
+        try { localStorage.setItem(TIME_KEY, JSON.stringify(timeCfg)); } catch (e) {}
+      }
+      function clearTime() {
+        try { localStorage.removeItem(TIME_KEY); } catch (e) {}
+      }
+      function clampInt(v, min, max) {
+        v = parseInt(v, 10);
+        if (isNaN(v)) return null;
+        return Math.max(min, Math.min(max, v));
+      }
+      function loadTime() {
+        try {
+          var raw = localStorage.getItem(TIME_KEY);
+          if (!raw) return;
+          var s = JSON.parse(raw);
+          var h = clampInt(s.h, 0, 23);
+          var m = clampInt(s.m, 0, 59);
+          if (s.sign === 1 || s.sign === -1) timeCfg.sign = s.sign;
+          if (h !== null) timeCfg.h = h;
+          if (m !== null) timeCfg.m = m;
+          timeCfg.showYear = s.showYear !== false;
+          timeCfg.showMonth = s.showMonth !== false;
+        } catch (e) {}
+      }
+      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+      function updateClock() {
+        var d = new Date(Date.now() + timeCfg.sign * (timeCfg.h * 60 + timeCfg.m) * 60000);
+        var text = '';
+        if (timeCfg.showYear) text += d.getUTCFullYear() + '年';
+        if (timeCfg.showMonth) text += (d.getUTCMonth() + 1) + '月';
+        text += d.getUTCDate() + '日 ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+        if (clockEl.textContent !== text) clockEl.textContent = text;
+      }
+      loadTime();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      ['wallpaper', 'startButton'].forEach(function (kind) {
+        idbGet(kind).then(function (blob) {
+          if (blob) applyImage(kind, blob);
+        }).catch(function () {});
+      });
+
+      function renderSettings(body, api) {
+        body.classList.add('settings');
+        function addItem(text, onClick) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'settings-item';
+          item.textContent = text;
+          item.addEventListener('click', onClick);
+          body.appendChild(item);
+        }
+        function showList() {
+          body.textContent = '';
+          api.setBack(null);
+          addItem('色などの変更', showColors);
+          addItem('時刻', showTime);
+          addItem('バージョン', showVersion);
+        }
+        function showColors() {
+          body.textContent = '';
+          api.setBack(showList);
+          renderColors(body, showAppImages);
+        }
+        function showAppImages() {
+          body.textContent = '';
+          api.setBack(showColors);
+          renderAppImages(body);
+        }
+        function showTime() {
+          body.textContent = '';
+          api.setBack(showList);
+          var h = document.createElement('h2');
+          h.textContent = '時刻';
+          body.appendChild(h);
+
+          var row = document.createElement('div');
+          row.className = 'time-row';
+          var lead = document.createElement('span');
+          lead.textContent = 'UTC';
+          var sign = document.createElement('select');
+          sign.setAttribute('aria-label', 'UTCからの差の向き');
+          [['1', '+'], ['-1', '−']].forEach(function (o) {
+            var opt = document.createElement('option');
+            opt.value = o[0];
+            opt.textContent = o[1];
+            sign.appendChild(opt);
+          });
+          sign.value = String(timeCfg.sign);
+          sign.addEventListener('change', function () {
+            timeCfg.sign = sign.value === '-1' ? -1 : 1;
+            saveTime();
+            updateClock();
+          });
+
+          function numInput(key, max, label) {
+            var el = document.createElement('input');
+            el.type = 'number';
+            el.min = '0';
+            el.max = String(max);
+            el.value = timeCfg[key];
+            el.setAttribute('aria-label', label);
+            el.addEventListener('input', function () {
+              var v = clampInt(el.value, 0, max);
+              if (v === null) return;
+              timeCfg[key] = v;
+              saveTime();
+              updateClock();
+            });
+            el.addEventListener('blur', function () { el.value = timeCfg[key]; });
+            return el;
+          }
+          var hours = numInput('h', 23, 'UTCからの差(時間)');
+          var mins = numInput('m', 59, 'UTCからの差(分)');
+          var unitH = document.createElement('span');
+          unitH.textContent = '時間';
+          var unitM = document.createElement('span');
+          unitM.textContent = '分';
+          [lead, sign, hours, unitH, mins, unitM].forEach(function (n) { row.appendChild(n); });
+          body.appendChild(row);
+
+          function addCheck(text, key) {
+            var label = document.createElement('label');
+            label.className = 'check';
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = timeCfg[key];
+            box.addEventListener('change', function () {
+              timeCfg[key] = box.checked;
+              saveTime();
+              updateClock();
+            });
+            var t = document.createElement('span');
+            t.textContent = text;
+            label.appendChild(box);
+            label.appendChild(t);
+            body.appendChild(label);
+          }
+          addCheck('年を表示', 'showYear');
+          addCheck('月を表示', 'showMonth');
+
+          var reset = document.createElement('button');
+          reset.type = 'button';
+          reset.className = 'reset';
+          reset.textContent = 'UTCに戻す';
+          reset.addEventListener('click', function () {
+            timeCfg = { sign: 1, h: 0, m: 0, showYear: true, showMonth: true };
+            clearTime();
+            updateClock();
+            showTime();
+          });
+          body.appendChild(reset);
+
+          var hint = document.createElement('p');
+          hint.className = 'hint';
+          hint.textContent = '標準はUTC(+0時間0分)です。日本時間は + 9時間0分です。';
+          body.appendChild(hint);
+        }
+        function showVersion() {
+          body.textContent = '';
+          api.setBack(showList);
+          var h = document.createElement('h2');
+          h.textContent = 'バージョン';
+          var p = document.createElement('p');
+          p.style.margin = '0';
+          p.textContent = 'Kumanui v9';
+          var p2 = document.createElement('p');
+          p2.style.margin = '6px 0 0';
+          p2.textContent = 'Kumatask v3';
+          body.appendChild(h);
+          body.appendChild(p);
+          body.appendChild(p2);
+
+          var dev = document.createElement('h2');
+          dev.textContent = '開発者';
+          dev.style.marginTop = '18px';
+          body.appendChild(dev);
+          [
+            ['x.com/inmuchaaahan', 'https://x.com/inmuchaaahan'],
+            ['north.rip/ou', 'https://north.rip/ou'],
+            ['github.com/kumanui', 'https://github.com/kumanui'],
+            ['claude.ai', 'https://claude.ai']
+          ].forEach(function (l) {
+            var a = document.createElement('a');
+            a.href = l[1];
+            a.textContent = l[0];
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.style.display = 'block';
+            a.style.margin = '6px 0';
+            a.style.fontSize = '14px';
+            a.style.color = 'inherit';
+            body.appendChild(a);
+          });
+        }
+        showList();
+      }
+
+      function renderColors(body, onAppImages) {
+        var h = document.createElement('h2');
+        h.textContent = '色などの変更';
+        body.appendChild(h);
+
+        var inputs = [];
+        colorDefs.forEach(function (d) {
+          var row = document.createElement('div');
+          row.className = 'color-row';
+          var label = document.createElement('span');
+          label.textContent = d.label;
+          var picker = document.createElement('input');
+          picker.type = 'color';
+          picker.value = colors[d.cssVar];
+          picker.setAttribute('aria-label', d.label + 'の色を選ぶ');
+          var text = document.createElement('input');
+          text.type = 'text';
+          text.value = colors[d.cssVar];
+          text.spellcheck = false;
+          text.maxLength = 7;
+          text.setAttribute('aria-label', d.label + 'の色コード');
+
+          picker.addEventListener('input', function () {
+            text.value = picker.value;
+            text.classList.remove('invalid');
+            applyColor(d.cssVar, picker.value);
+          });
+          text.addEventListener('input', function () {
+            var hex = normalizeHex(text.value);
+            if (hex) {
+              text.classList.remove('invalid');
+              picker.value = hex;
+              applyColor(d.cssVar, hex);
+            } else {
+              text.classList.add('invalid');
+            }
+          });
+          text.addEventListener('blur', function () {
+            text.value = colors[d.cssVar];
+            text.classList.remove('invalid');
+          });
+
+          row.appendChild(label);
+          row.appendChild(picker);
+          row.appendChild(text);
+          body.appendChild(row);
+          inputs.push({ d: d, picker: picker, text: text });
+        });
+
+        var reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'reset';
+        reset.textContent = '初期の色に戻す';
+        reset.addEventListener('click', function () {
+          inputs.forEach(function (i) {
+            colors[i.d.cssVar] = i.d.def;
+            root.style.removeProperty(i.d.cssVar);
+            i.picker.value = i.d.def;
+            i.text.value = i.d.def;
+            i.text.classList.remove('invalid');
+          });
+          clearSaved();
+        });
+        body.appendChild(reset);
+
+        var hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = '色コードは #1e6fe0 や #fff の形で入力します。';
+        body.appendChild(hint);
+
+        var imgHead = document.createElement('h2');
+        imgHead.textContent = '画像';
+        imgHead.style.marginTop = '18px';
+        body.appendChild(imgHead);
+        addImageRow(body, 'wallpaper', '壁紙');
+        addImageRow(body, 'startButton', 'スタートボタン');
+
+        var appBtn = document.createElement('button');
+        appBtn.type = 'button';
+        appBtn.className = 'settings-item';
+        appBtn.style.marginTop = '14px';
+        appBtn.textContent = 'アプリ画像の変更';
+        appBtn.addEventListener('click', onAppImages);
+        body.appendChild(appBtn);
+      }
+
+      /* ---------- ウィンドウ共通の仕組み ----------
+         上部左に「アイコン 名前」、上部右に「✕」、本体は空。
+         render を指定したウィンドウだけ本体に中身が入る。 */
+      /* ---------- 📝 メモ帳 ----------
+         アプリ内保存(IndexedDB)は .tex だけ。.txt は毎回確認して保存。
+         パソコン保存(ダウンロード)は好きな拡張子にできる。 */
+      function renderNotepad(body, api) {
+        body.classList.add('notepad');
+        var state = { name: '無題', ext: 'tex', text: '' };
+        var inbox = fileInbox.notepad;
+        delete fileInbox.notepad;
+        if (inbox) {
+          var sp0 = splitFileName(inbox.name);
+          state.name = sp0.name;
+          state.ext = sp0.ext;
+          state.text = inbox.text;
+        }
+        appHandlers.notepad = function (rec) {
+          var sp = splitFileName(rec.name);
+          state.name = sp.name;
+          state.ext = sp.ext;
+          state.text = rec.text;
+          showEditor('「' + rec.name + '」を開きました。');
+        };
+
+        function cleanName(n) {
+          n = n.replace(/[\\\/:*?"<>|]/g, '').trim();
+          return n || '無題';
+        }
+        function cleanExt(e) {
+          return e.replace(/^\.+/, '').replace(/[\\\/:*?"<>|\s]/g, '').toLowerCase();
+        }
+        function say(el, text) { el.textContent = text; }
+        function ask(el, text, onYes) {
+          el.textContent = '';
+          var t = document.createElement('span');
+          t.textContent = text;
+          var yes = document.createElement('button');
+          yes.type = 'button';
+          yes.className = 'mini';
+          yes.textContent = 'はい';
+          yes.addEventListener('click', function () { el.textContent = ''; onYes(); });
+          var no = document.createElement('button');
+          no.type = 'button';
+          no.className = 'mini';
+          no.textContent = 'いいえ';
+          no.addEventListener('click', function () { el.textContent = ''; });
+          el.appendChild(t);
+          el.appendChild(yes);
+          el.appendChild(no);
+        }
+        function miniBtn(text, onClick) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mini';
+          b.textContent = text;
+          b.addEventListener('click', onClick);
+          return b;
+        }
+
+        function showEditor(notice) {
+          body.textContent = '';
+          api.setBack(null);
+
+          var bar = document.createElement('div');
+          bar.className = 'np-bar';
+          var nameIn = document.createElement('input');
+          nameIn.type = 'text';
+          nameIn.className = 'np-name';
+          nameIn.value = state.name;
+          nameIn.setAttribute('aria-label', 'ファイル名');
+          nameIn.addEventListener('input', function () { state.name = nameIn.value; });
+          var dot = document.createElement('span');
+          dot.textContent = '.';
+          var extIn = document.createElement('input');
+          extIn.type = 'text';
+          extIn.className = 'np-ext';
+          extIn.maxLength = 12;
+          extIn.value = state.ext;
+          extIn.setAttribute('aria-label', '拡張子');
+          extIn.addEventListener('input', function () { state.ext = extIn.value; });
+
+          var ta = document.createElement('textarea');
+          ta.className = 'np-text';
+          ta.spellcheck = false;
+          ta.value = state.text;
+          ta.setAttribute('aria-label', 'メモ');
+          ta.addEventListener('input', function () { state.text = ta.value; });
+
+          var msg = document.createElement('div');
+          msg.className = 'np-msg';
+
+          function writeApp(name, ext) {
+            var key = name + '.' + ext;
+            state.name = name;
+            state.ext = ext;
+            nameIn.value = name;
+            extIn.value = ext;
+            notePut(key, { name: key, text: state.text, updated: Date.now(), folder: 'documents' }).then(function () {
+              filesChanged();
+              say(msg, '「' + key + '」をアプリ内に保存しました。');
+            }).catch(function () {
+              say(msg, 'この環境ではアプリ内に保存できません。');
+            });
+          }
+          function saveApp() {
+            var name = cleanName(state.name);
+            var ext = cleanExt(state.ext);
+            if (!ext) { say(msg, '拡張子を入力してください。'); return; }
+            if (ext !== 'tex' && ext !== 'txt') {
+              say(msg, 'アプリ内に保存できる拡張子は .tex だけです(.txt は確認のうえ保存できます)。ほかの拡張子はパソコンに保存してください。');
+              return;
+            }
+            var key = name + '.' + ext;
+            function check() {
+              noteGet(key).then(function (ex) {
+                if (ex) ask(msg, '「' + key + '」を上書きしますか?', function () { writeApp(name, ext); });
+                else writeApp(name, ext);
+              }).catch(function () {
+                say(msg, 'この環境ではアプリ内に保存できません。');
+              });
+            }
+            if (ext === 'txt') {
+              ask(msg, 'アプリ内保存の標準の拡張子は .tex です。.txt で保存しますか?', check);
+            } else {
+              check();
+            }
+          }
+          function savePc() {
+            var name = cleanName(state.name);
+            var ext = cleanExt(state.ext);
+            if (!ext) { say(msg, '拡張子を入力してください。'); return; }
+            var file = name + '.' + ext;
+            var blob = new Blob([state.text], { type: 'application/octet-stream' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = file;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            say(msg, '「' + file + '」をパソコンに保存しました(ダウンロード)。');
+          }
+
+          bar.appendChild(nameIn);
+          bar.appendChild(dot);
+          bar.appendChild(extIn);
+          bar.appendChild(miniBtn('新規', function () {
+            ask(msg, '今のメモを消して新しく始めますか?', function () {
+              state.name = '無題';
+              state.ext = 'tex';
+              state.text = '';
+              showEditor();
+            });
+          }));
+          var pcFile = document.createElement('input');
+          pcFile.type = 'file';
+          pcFile.hidden = true;
+          pcFile.addEventListener('change', function () {
+            var f = pcFile.files && pcFile.files[0];
+            if (!f) return;
+            if (f.size > 15 * 1024 * 1024) {
+              say(msg, '開けるファイルは15MBまでです。');
+              pcFile.value = '';
+              return;
+            }
+            var rd = new FileReader();
+            rd.onload = function () {
+              var i = f.name.lastIndexOf('.');
+              state.name = i > 0 ? f.name.slice(0, i) : f.name;
+              state.ext = i > 0 ? f.name.slice(i + 1) : '';
+              state.text = String(rd.result);
+              showEditor('「' + f.name + '」をパソコンから開きました。');
+            };
+            rd.onerror = function () { say(msg, 'ファイルを読み込めませんでした。'); };
+            rd.readAsText(f);
+            pcFile.value = '';
+          });
+          bar.appendChild(miniBtn('アプリ内から開く', showOpen));
+          bar.appendChild(miniBtn('パソコンから開く', function () { pcFile.click(); }));
+          bar.appendChild(pcFile);
+          bar.appendChild(miniBtn('アプリ内に保存', saveApp));
+          bar.appendChild(miniBtn('パソコンに保存', savePc));
+          var ebar = document.createElement('div');
+          ebar.className = 'np-bar';
+          function copyOrCut(cut) {
+            ta.focus();
+            if (ta.selectionStart === ta.selectionEnd) {
+              say(msg, (cut ? '切り取る' : '複製する') + '文字を選んでください。');
+              return;
+            }
+            var ok = false;
+            try { ok = document.execCommand(cut ? 'cut' : 'copy'); } catch (e) {}
+            say(msg, ok
+              ? (cut ? '切り取りました。' : '複製しました。')
+              : (cut ? '切り取れませんでした。Ctrl+X を使ってください。' : '複製できませんでした。Ctrl+C を使ってください。'));
+          }
+          ebar.appendChild(miniBtn('複製', function () { copyOrCut(false); }));
+          ebar.appendChild(miniBtn('切り取り', function () { copyOrCut(true); }));
+          ebar.appendChild(miniBtn('貼り付け', function () {
+            clipRead(function (text) {
+              ta.focus();
+              var ok = false;
+              try { ok = document.execCommand('insertText', false, text); } catch (e) {}
+              if (!ok) {
+                ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+                state.text = ta.value;
+              }
+              say(msg, '貼り付けました。');
+            }, function () {
+              say(msg, 'ブラウザが貼り付けを許可していません。許可するか、Ctrl+V を使ってください。');
+            });
+          }));
+
+          body.appendChild(bar);
+          body.appendChild(ebar);
+          body.appendChild(ta);
+          body.appendChild(msg);
+          if (typeof notice === 'string') say(msg, notice);
+        }
+
+        function showOpen() {
+          body.textContent = '';
+          api.setBack(showEditor);
+          var h = document.createElement('h2');
+          h.textContent = 'アプリ内のメモ';
+          h.style.margin = '0';
+          h.style.fontSize = '15px';
+          var list = document.createElement('div');
+          list.className = 'np-scroll';
+          var msg = document.createElement('div');
+          msg.className = 'np-msg';
+          body.appendChild(h);
+          body.appendChild(list);
+          body.appendChild(msg);
+
+          noteList().then(function (all) {
+            var items = all.filter(function (it) { return !it.blob; });
+            if (!items.length) {
+              var none = document.createElement('p');
+              none.className = 'hint';
+              none.textContent = 'まだ保存したメモはありません。';
+              list.appendChild(none);
+              return;
+            }
+            items.sort(function (a, b) { return b.updated - a.updated; });
+            items.forEach(function (it) {
+              var row = document.createElement('div');
+              row.className = 'np-row';
+              var open = document.createElement('button');
+              open.type = 'button';
+              open.className = 'settings-item';
+              open.textContent = it.name + '  (' + new Date(it.updated).toLocaleString() + ')';
+              open.addEventListener('click', function () {
+                var i = it.name.lastIndexOf('.');
+                state.name = i > 0 ? it.name.slice(0, i) : it.name;
+                state.ext = i > 0 ? it.name.slice(i + 1) : 'tex';
+                state.text = it.text;
+                showEditor();
+              });
+              row.appendChild(open);
+              row.appendChild(miniBtn('削除', function () {
+                ask(msg, '「' + it.name + '」を削除しますか?', function () {
+                  noteDel(it.name).then(function () { filesChanged(); showOpen(); }).catch(function () {
+                    say(msg, '削除できませんでした。');
+                  });
+                });
+              }));
+              list.appendChild(row);
+            });
+          }).catch(function () {
+            var err = document.createElement('p');
+            err.className = 'hint';
+            err.textContent = 'この環境ではアプリ内のメモを読み込めません。';
+            list.appendChild(err);
+          });
+        }
+
+        showEditor(inbox ? '「' + inbox.name + '」を開きました。' : undefined);
+      }
+
+      /* ---------- 🧮 電卓 ----------
+         0列目: 🗑️ ( ) ÷ / 1列目: 7 8 9 × / 2列目: 4 5 6 - / 3列目: 1 2 3 + / 4列目: 0 . 🧯 = */
+      /* 有効数字30桁の10進計算(BigInt)。値は n × 10^(-s)。
+         30桁を超える大きさは e+ 表示、小さすぎる値は e- 表示にする */
+      var SIG = 30;
+      function pow10(k) { return 10n ** BigInt(k); }
+      function dec(n, s) {
+        if (n === 0n) return { n: 0n, s: 0 };
+        while (n % 10n === 0n) { n /= 10n; s -= 1; }
+        return { n: n, s: s };
+      }
+      function decAlign(a, b) {
+        if (Math.abs(a.s - b.s) > 5000) throw new Error('range');
+        var s = Math.max(a.s, b.s);
+        return { a: a.n * pow10(s - a.s), b: b.n * pow10(s - b.s), s: s };
+      }
+      function decAdd(a, b) { var t = decAlign(a, b); return dec(t.a + t.b, t.s); }
+      function decSub(a, b) { var t = decAlign(a, b); return dec(t.a - t.b, t.s); }
+      function decMul(a, b) { return dec(a.n * b.n, a.s + b.s); }
+      function decDiv(a, b) {
+        if (b.n === 0n) throw new Error('div0');
+        if (a.n === 0n) return dec(0n, 0);
+        var k = 40 + b.n.toString().length;
+        return dec((a.n * pow10(k)) / b.n, a.s - b.s + k);
+      }
+      function decFormat(x) {
+        if (x.n === 0n) return '0';
+        var neg = x.n < 0n;
+        var D = (neg ? -x.n : x.n).toString();
+        var s = x.s;
+        if (D.length > SIG) {
+          var drop = D.length - SIG;
+          var q = BigInt(D.slice(0, SIG));
+          if (D.charAt(SIG) >= '5') q += 1n;
+          D = q.toString();
+          s -= drop;
+          if (D.length > SIG) { D = D.slice(0, SIG); s -= 1; }
+        }
+        var trimmed = D.replace(/0+$/, '');
+        s -= D.length - trimmed.length;
+        D = trimmed;
+        var L = D.length;
+        var intDigits = L - s;
+        var exp10 = intDigits - 1;
+        var sign = neg ? '-' : '';
+        if (exp10 >= SIG || exp10 < -SIG) {
+          var mant = D.charAt(0) + (L > 1 ? '.' + D.slice(1) : '');
+          return sign + mant + 'e' + (exp10 < 0 ? '-' : '+') + Math.abs(exp10);
+        }
+        if (s <= 0) return sign + D + '0'.repeat(-s);
+        if (intDigits > 0) return sign + D.slice(0, intDigits) + '.' + D.slice(intDigits);
+        return sign + '0.' + '0'.repeat(-intDigits) + D;
+      }
+
+      function evalExpr(str) {
+        var pos = 0;
+        function peek() { return str.charAt(pos); }
+        function parseExpr() {
+          var v = parseTerm();
+          while (peek() === '+' || peek() === '-') {
+            var op = str.charAt(pos++);
+            var r = parseTerm();
+            v = op === '+' ? decAdd(v, r) : decSub(v, r);
+          }
+          return v;
+        }
+        function parseTerm() {
+          var v = parseFactor();
+          while (peek() === '×' || peek() === '÷') {
+            var op = str.charAt(pos++);
+            var r = parseFactor();
+            v = op === '÷' ? decDiv(v, r) : decMul(v, r);
+          }
+          return v;
+        }
+        function parseFactor() {
+          var c = peek();
+          if (c === '-') { pos++; var f = parseFactor(); return dec(-f.n, f.s); }
+          if (c === '+') { pos++; return parseFactor(); }
+          if (c === '(') {
+            pos++;
+            var v = parseExpr();
+            if (peek() !== ')') throw new Error('paren');
+            pos++;
+            return v;
+          }
+          var m = /^(\d+\.?\d*|\.\d+)(?:e([+-]?\d+))?/i.exec(str.slice(pos));
+          if (!m) throw new Error('num');
+          pos += m[0].length;
+          var parts = m[1].split('.');
+          var frac = parts[1] || '';
+          var sc = frac.length;
+          if (m[2] !== undefined) {
+            var ex = parseInt(m[2], 10);
+            if (Math.abs(ex) > 1000) throw new Error('range');
+            sc -= ex;
+          }
+          return dec(BigInt((parts[0] + frac) || '0'), sc);
+        }
+        var out = parseExpr();
+        if (pos !== str.length) throw new Error('rest');
+        return decFormat(out);
+      }
+
+      function renderCalculator(body) {
+        body.classList.add('calc');
+        body.tabIndex = 0;
+        var expr = '';
+        var note = '';
+        var fresh = false;
+
+        var disp = document.createElement('div');
+        disp.className = 'calc-display';
+        var noteEl = document.createElement('div');
+        noteEl.className = 'calc-note';
+        var exprEl = document.createElement('div');
+        exprEl.className = 'calc-expr';
+        disp.appendChild(noteEl);
+        disp.appendChild(exprEl);
+
+        function show() {
+          exprEl.textContent = expr || '0';
+          noteEl.textContent = note || '\u00a0';
+        }
+        function clearAll() { expr = ''; note = ''; fresh = false; show(); }
+        function delOne() { expr = expr.slice(0, -1); note = ''; fresh = false; show(); }
+        function equals() {
+          if (!expr) return;
+          try {
+            var r = String(evalExpr(expr));
+            note = expr + ' =';
+            expr = r;
+            fresh = true;
+          } catch (e) {
+            note = 'エラー';
+            fresh = false;
+          }
+          show();
+        }
+        function press(k) {
+          var startsNew = /^[0-9.(]$/.test(k);
+          if (fresh) {
+            if (startsNew) expr = '';
+            fresh = false;
+            note = '';
+          } else if (note === 'エラー') {
+            note = '';
+          }
+          if (expr.length >= 200) { show(); return; }
+          expr += k;
+          show();
+        }
+
+        var keys = [
+          ['🗑️', 'すべて消す', clearAll], ['(', '括弧始め'], [')', '括弧終わり'], ['÷', '割る'],
+          ['7'], ['8'], ['9'], ['×', '掛ける'],
+          ['4'], ['5'], ['6'], ['-', '引く'],
+          ['1'], ['2'], ['3'], ['+', '足す'],
+          ['0'], ['.', '小数点'], ['🧯', '1文字消す', delOne], ['=', '計算する', equals]
+        ];
+        var grid = document.createElement('div');
+        grid.className = 'calc-keys';
+        keys.forEach(function (k) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'calc-key' + (k[0] === '=' ? ' calc-eq' : '');
+          b.textContent = k[0];
+          if (k[1]) b.setAttribute('aria-label', k[1]);
+          b.addEventListener('click', function () {
+            if (k[2]) k[2](); else press(k[0]);
+          });
+          grid.appendChild(b);
+        });
+
+        body.addEventListener('keydown', function (e) {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          var key = e.key;
+          var map = { '*': '×', '/': '÷' };
+          if (/^[0-9.()+\-]$/.test(key)) press(key);
+          else if (map[key]) press(map[key]);
+          else if (key === 'Enter' || key === '=') equals();
+          else if (key === 'Backspace') delOne();
+          else if (key === 'Delete' || key === 'Escape') clearAll();
+          else return;
+          e.preventDefault();
+        });
+
+        body.appendChild(disp);
+        body.appendChild(grid);
+        show();
+      }
+
+      /* ---------- 📋 文書書き ----------
+         Wordのように、選んだ文字の大きさ・色などを変えられる。内容は自動保存せず、ファイル保存(.letx)だけで残す。 */
+      // 以前の版が localStorage に残した文書の保存データを消す(いまは文書書きは何も自動保存しない)
+      try {
+        localStorage.removeItem('kumanui-doc');
+        localStorage.removeItem('kumanui-doc-dir');
+      } catch (e) {}
+
+      /* ---------- ファイルの共通部品 ----------
+         .letx は文字だけのファイル。メモ帳で開いても中身が読める:
+           1行目 LETX 1 / 2行目 direction: 書く向き / 3行目 ---- / 4行目以降 本文(HTMLの一部) */
+      function serializeLetx(html, dir) {
+        return 'LETX 1\ndirection: ' + dir + '\n----\n' + html;
+      }
+      function parseLetx(text) {
+        var lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+        if (lines[0].trim() !== 'LETX 1') return null;
+        var dir = 'ltr';
+        var i = 1;
+        for (; i < lines.length && lines[i] !== '----'; i++) {
+          var m = /^direction:\s*(\w+)/.exec(lines[i]);
+          if (m && (m[1] === 'ltr' || m[1] === 'top' || m[1] === 'bottom' || m[1] === 'right')) dir = m[1];
+        }
+        if (i >= lines.length) return null;
+        return { dir: dir, html: lines.slice(i + 1).join('\n') };
+      }
+      function cleanFileName(n) {
+        n = n.replace(/[\\\/:*?"<>|]/g, '').trim();
+        return n || '無題';
+      }
+      function splitFileName(n) {
+        var i = n.lastIndexOf('.');
+        return { name: i > 0 ? n.slice(0, i) : n, ext: i > 0 ? n.slice(i + 1) : '' };
+      }
+      function downloadText(file, text) {
+        var blob = new Blob([text], { type: 'application/octet-stream' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = file;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function askInline(el, text, onYes) {
+        el.textContent = '';
+        var t = document.createElement('span');
+        t.textContent = text;
+        var yes = document.createElement('button');
+        yes.type = 'button';
+        yes.className = 'mini';
+        yes.textContent = 'はい';
+        yes.addEventListener('click', function () { el.textContent = ''; onYes(); });
+        var no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'mini';
+        no.textContent = 'いいえ';
+        no.addEventListener('click', function () { el.textContent = ''; });
+        el.appendChild(t);
+        el.appendChild(yes);
+        el.appendChild(no);
+      }
+
+      /* ---------- フォルダ・ドラッグ&ドロップ・デスクトップ ----------
+         アプリをデスクトップへドラッグ → ショートカット / ファイルをフォルダへドラッグ → 移動 */
+      var FOLDERS = [
+        { id: 'home', icon: '🏠', label: 'ホーム(総合)' },
+        { id: 'desktop', icon: '🖥️', label: 'デスクトップ' },
+        { id: 'documents', icon: '📁', label: '文書' },
+        { id: 'pictures', icon: '🖼️', label: '画像' }
+      ];
+      function folderLabelOf(id) {
+        var f = FOLDERS.filter(function (x) { return x.id === id; })[0];
+        return f ? f.label : id;
+      }
+      function fileIconOf(name) {
+        var ext = splitFileName(name).ext.toLowerCase();
+        if (ext === 'letx') return '📋';
+        if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif') return '🖼️';
+        return '📝';
+      }
+      function appForFile(name) {
+        var ext = splitFileName(name).ext.toLowerCase();
+        if (ext === 'letx') return 'document';
+        if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'gif') return 'paint';
+        return 'notepad';
+      }
+      var dragInfo = null;
+      function filesChanged() { document.dispatchEvent(new Event('kumanui:files')); }
+      function makeDraggable(el, info) {
+        el.draggable = true;
+        el.addEventListener('dragstart', function (e) {
+          dragInfo = info;
+          e.dataTransfer.effectAllowed = 'copyMove';
+          try { e.dataTransfer.setData('text/plain', JSON.stringify(info)); } catch (err) {}
+        });
+        el.addEventListener('dragend', function () { dragInfo = null; });
+      }
+      function moveFile(key, folder) {
+        return noteGet(key).then(function (rec) {
+          if (!rec) throw new Error('none');
+          rec.folder = folder;
+          return notePut(key, rec);
+        });
+      }
+      function addShortcut(appId) {
+        return scPut('app:' + appId, { kind: 'shortcut', app: appId, created: Date.now() });
+      }
+      function dropInto(folderId, say) {
+        var info = dragInfo;
+        dragInfo = null;
+        var tell = say || function () {};
+        if (!info) return;
+        if (info.type === 'app') {
+          if (folderId !== 'desktop') {
+            tell('アプリは「デスクトップ」にだけ置けます(ショートカットになります)。');
+            return;
+          }
+          addShortcut(info.id).then(function () {
+            filesChanged();
+            tell(defs[info.id].title + ' のショートカットをデスクトップに作りました。');
+          }).catch(function () { tell('ショートカットを作れませんでした。'); });
+        } else if (info.type === 'file') {
+          if (folderId === 'home') return;
+          moveFile(info.key, folderId).then(function () {
+            filesChanged();
+            tell('「' + info.key + '」を「' + folderLabelOf(folderId) + '」へ移動しました。');
+          }).catch(function () { tell('移動できませんでした。'); });
+        }
+      }
+      // folderId は文字列、または今のフォルダを返す関数
+      function makeDropTarget(el, folderId, say) {
+        function fid() { return typeof folderId === 'function' ? folderId() : folderId; }
+        el.addEventListener('dragover', function (e) {
+          if (!dragInfo || fid() === 'home') return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = dragInfo.type === 'app' ? 'copy' : 'move';
+          el.classList.add('drop-over');
+        });
+        el.addEventListener('dragleave', function (e) {
+          if (!el.contains(e.relatedTarget)) el.classList.remove('drop-over');
+        });
+        el.addEventListener('drop', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.remove('drop-over');
+          dropInto(fid(), say);
+        });
+      }
+
+      // デスクトップ画面に、デスクトップフォルダの中身(ショートカットと移したファイル)を並べる
+      var iconBox = null;
+      function renderDesktopIcons() {
+        if (!iconBox) return;
+        Promise.all([scList(), noteList()]).then(function (res) {
+          var shortcuts = res[0].filter(function (sc) { return defs[sc.app]; });
+          var files = res[1].filter(function (it) { return it.folder === 'desktop'; });
+          shortcuts.sort(function (a, b) { return a.created - b.created; });
+          files.sort(function (a, b) { return a.updated - b.updated; });
+          iconBox.textContent = '';
+          function makeIcon(glyphNode, label, badge, onOpen, dataKey, dataVal) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'dicon';
+            if (dataKey) b.setAttribute(dataKey, dataVal);
+            if (dataKey === 'data-file-key') makeDraggable(b, { type: 'file', key: dataVal });
+            var g = document.createElement('span');
+            g.className = 'dglyph';
+            g.appendChild(glyphNode);
+            if (badge) {
+              var bd = document.createElement('span');
+              bd.className = 'dbadge';
+              bd.textContent = '↗';
+              g.appendChild(bd);
+            }
+            var l = document.createElement('span');
+            l.className = 'dlabel';
+            l.textContent = label;
+            b.appendChild(g);
+            b.appendChild(l);
+            b.addEventListener('dblclick', onOpen);
+            b.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') { e.preventDefault(); onOpen(); }
+            });
+            iconBox.appendChild(b);
+          }
+          shortcuts.forEach(function (sc) {
+            var ico = document.createElement('span');
+            ico.setAttribute('data-app-icon', sc.app);
+            setIcon(ico, sc.app);
+            makeIcon(ico, defs[sc.app].title, true, function () { openWindow(sc.app); }, 'data-shortcut-app', sc.app);
+          });
+          files.forEach(function (it) {
+            var ico = document.createElement('span');
+            ico.textContent = fileIconOf(it.name);
+            makeIcon(ico, it.name, false, function () {
+              sendFile(appForFile(it.name), it);
+            }, 'data-file-key', it.name);
+          });
+        }).catch(function () {});
+      }
+
+      /* ---------- 右クリックメニュー・タスクバーの位置・🧸デスクトップ切り替え ----------
+         右クリックが使えるのは「ファイル/ショートカット(デスクトップ・エクスプローラ)」「タスクバー」だけ。
+         スタートボタン・時刻・スタートメニュー・ウィンドウなど、ほかの場所の右クリックは無効。 */
+      var ctxEl = null;
+      var TASKBAR_KEY = 'kumanui-taskbar';
+      var taskbarPos = 'bottom';
+      var shortcutApps = {};
+
+      function closeCtx() {
+        if (ctxEl) { ctxEl.remove(); ctxEl = null; }
+      }
+      function placeCtx(box) {
+        var w = box.offsetWidth, h = box.offsetHeight;
+        box.style.left = Math.max(0, Math.min(box._x, window.innerWidth - w)) + 'px';
+        box.style.top = Math.max(0, Math.min(box._y, window.innerHeight - h)) + 'px';
+      }
+      function openCtx(x, y, fill) {
+        closeCtx();
+        var box = document.createElement('div');
+        box.className = 'ctx';
+        box.setAttribute('role', 'menu');
+        box._x = x;
+        box._y = y;
+        document.body.appendChild(box);
+        ctxEl = box;
+        fill(box);
+        placeCtx(box);
+      }
+      function ctxItem(box, label, onClick, disabled) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ctx-item';
+        b.setAttribute('role', 'menuitem');
+        b.textContent = label;
+        b.disabled = !!disabled;
+        b.addEventListener('click', onClick);
+        box.appendChild(b);
+        return b;
+      }
+      function ctxConfirm(box, text, onYes) {
+        box.textContent = '';
+        var p = document.createElement('div');
+        p.className = 'ctx-text';
+        p.textContent = text;
+        var row = document.createElement('div');
+        row.className = 'ctx-row';
+        var yes = document.createElement('button');
+        yes.type = 'button';
+        yes.className = 'mini';
+        yes.textContent = 'はい';
+        yes.addEventListener('click', function () { closeCtx(); onYes(); });
+        var no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'mini';
+        no.textContent = 'いいえ';
+        no.addEventListener('click', closeCtx);
+        row.appendChild(yes);
+        row.appendChild(no);
+        box.appendChild(p);
+        box.appendChild(row);
+        placeCtx(box);
+      }
+
+      function showFileMenu(x, y, key) {
+        openCtx(x, y, function (box) {
+          ctxItem(box, 'ファイルを削除', function () {
+            ctxConfirm(box, '「' + key + '」を削除しますか?', function () {
+              noteDel(key).then(filesChanged).catch(function () {});
+            });
+          });
+        });
+      }
+      function showShortcutMenu(x, y, appId) {
+        openCtx(x, y, function (box) {
+          ctxItem(box, 'ショートカットを削除', function () {
+            closeCtx();
+            scDel('app:' + appId).then(filesChanged).catch(function () {});
+          });
+        });
+      }
+      function setTaskbarPos(pos) {
+        taskbarPos = pos === 'top' ? 'top' : 'bottom';
+        document.documentElement.setAttribute('data-taskbar', taskbarPos);
+        try { localStorage.setItem(TASKBAR_KEY, taskbarPos); } catch (e) {}
+      }
+      function loadTaskbarPos() {
+        var v = 'bottom';
+        try { if (localStorage.getItem(TASKBAR_KEY) === 'top') v = 'top'; } catch (e) {}
+        taskbarPos = v;
+        document.documentElement.setAttribute('data-taskbar', v);
+      }
+      function showTaskbarMenu(x, y) {
+        openCtx(x, y, function (box) {
+          [['bottom', '下(標準)'], ['top', '上']].forEach(function (o) {
+            var on = taskbarPos === o[0];
+            ctxItem(box, (on ? '✓ ' : '') + 'タスクバーを「' + o[1] + '」にする', function () {
+              setTaskbarPos(o[0]);
+              closeCtx();
+            }, on);
+          });
+        });
+      }
+
+      function paintDeskButtons() {
+        document.querySelectorAll('.dsk').forEach(function (b) {
+          var id = b.getAttribute('data-app');
+          var on = !!shortcutApps[id];
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          var label = defs[id].title + (on ? 'をデスクトップから外す' : 'をデスクトップに置く');
+          b.setAttribute('aria-label', label);
+          b.title = label;
+        });
+      }
+      function refreshDeskButtons() {
+        scList().then(function (list) {
+          shortcutApps = {};
+          list.forEach(function (sc) { shortcutApps[sc.app] = true; });
+          paintDeskButtons();
+        }).catch(function () {});
+      }
+      function toggleDesktopShortcut(id) {
+        var on = !!shortcutApps[id];
+        shortcutApps[id] = !on;
+        paintDeskButtons();
+        (on ? scDel('app:' + id) : addShortcut(id)).then(filesChanged).catch(refreshDeskButtons);
+      }
+      function initContextMenu() {
+        document.addEventListener('contextmenu', function (e) {
+          e.preventDefault();                      // ブラウザ標準のメニューは常に出さない
+          var t = e.target;
+          if (!t || !t.closest) return;
+          if (t.closest('.ctx')) return;
+          var x = e.clientX, y = e.clientY;
+          var fileEl = t.closest('[data-file-key]');
+          if (fileEl) { showFileMenu(x, y, fileEl.getAttribute('data-file-key')); return; }
+          var scEl = t.closest('[data-shortcut-app]');
+          if (scEl) { showShortcutMenu(x, y, scEl.getAttribute('data-shortcut-app')); return; }
+          if (t.closest('.start') || t.closest('.clock')) { closeCtx(); return; }
+          if (t.closest('.taskbar')) { showTaskbarMenu(x, y); return; }
+          closeCtx();
+        });
+        document.addEventListener('pointerdown', function (e) {
+          if (ctxEl && !ctxEl.contains(e.target)) closeCtx();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') closeCtx();
+        });
+        window.addEventListener('blur', closeCtx);
+        window.addEventListener('resize', closeCtx);
+      }
+
+      // クリップボードの文字を読む(ブラウザが許可しないときは onFail)
+      function clipRead(onText, onFail) {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(onText).catch(onFail);
+        } else {
+          onFail();
+        }
+      }
+
+      function sanitizeHtml(html) {
+        var d = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+        d.querySelectorAll('script,iframe,object,embed,link,meta,style,base,form').forEach(function (n) { n.remove(); });
+        d.body.querySelectorAll('*').forEach(function (el) {
+          Array.prototype.slice.call(el.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase();
+            if (n.indexOf('on') === 0 || ((n === 'href' || n === 'src') && /^\s*javascript:/i.test(a.value))) {
+              el.removeAttribute(a.name);
+            }
+          });
+        });
+        return d.body.innerHTML;
+      }
+
+      function renderDocument(body) {
+        body.classList.add('doc');
+        var saved = null;    // 最後に分かっている選択位置
+        var lastNC = null;   // 最後に分かっている「文字を選んだ状態」(ツールバーを触ると選択が外れる環境の対策)
+
+        var bar = document.createElement('div');
+        bar.className = 'doc-bar';
+        var scroll = document.createElement('div');
+        scroll.className = 'doc-scroll';
+        var paper = document.createElement('div');
+        paper.className = 'doc-paper';
+        paper.contentEditable = 'true';
+        paper.setAttribute('role', 'textbox');
+        paper.setAttribute('aria-multiline', 'true');
+        paper.setAttribute('aria-label', '文書');
+        var docDir = 'ltr';        // 書く向き(開くたびに標準から始まる)
+        var docName = '無題';
+        paper.innerHTML = '';
+        paper.dataset.dir = docDir;
+        scroll.appendChild(paper);
+        var msg = document.createElement('div');
+        msg.className = 'np-msg';
+
+        function onSel() {
+          if (!paper.isConnected) {
+            document.removeEventListener('selectionchange', onSel);
+            return;
+          }
+          var sel = window.getSelection();
+          if (sel.rangeCount && paper.contains(sel.anchorNode)) {
+            saved = sel.getRangeAt(0).cloneRange();
+            if (!saved.collapsed) lastNC = saved.cloneRange();
+          }
+        }
+        document.addEventListener('selectionchange', onSel);
+
+        function keepSelection() {
+          var sel = window.getSelection();
+          if (sel.rangeCount && paper.contains(sel.anchorNode)) {
+            saved = sel.getRangeAt(0).cloneRange();
+            lastNC = saved.collapsed ? null : saved.cloneRange();
+          }
+        }
+        function restore(range) {
+          paper.focus();
+          var r = range || saved;
+          if (r) {
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        }
+        function changed() {}   // 自動保存はしない
+
+        // 文字を選んでいるとき: 選んだ文字を<span>で包んで大きさ・色を付ける(Ctrl+Zで戻せる)
+        function styleRange(kind, value, range) {
+          restore(range);
+          var sel = window.getSelection();
+          var r = sel.rangeCount ? sel.getRangeAt(0) : range;
+          var box = document.createElement('div');
+          box.appendChild(r.cloneContents());
+          var span = document.createElement('span');
+          span.setAttribute('data-kx', '1');
+          while (box.firstChild) span.appendChild(box.firstChild);
+          // 中に残っている同じ種類の指定を消して、今回の指定が効くようにする
+          span.querySelectorAll('*').forEach(function (el) {
+            if (kind === 'size') {
+              el.style.removeProperty('font-size');
+              el.removeAttribute('size');
+            } else {
+              el.style.removeProperty('color');
+              el.removeAttribute('color');
+            }
+          });
+          if (kind === 'size') span.style.fontSize = value + 'px';
+          else span.style.color = value;
+          var ok = false;
+          try { ok = document.execCommand('insertHTML', false, span.outerHTML); } catch (e) {}
+          if (!ok) {
+            r.deleteContents();
+            r.insertNode(span);
+          }
+          var mark = paper.querySelector('span[data-kx="1"]');
+          if (mark) {
+            mark.removeAttribute('data-kx');
+            var nr = document.createRange();
+            nr.selectNodeContents(mark);
+            sel.removeAllRanges();
+            sel.addRange(nr);
+          }
+          keepSelection();
+          changed();
+        }
+
+        // 文字を選んでいないとき: 「次に打つ文字」の大きさ・色として覚えておき、打ち始めたときに付ける
+        var pending = { size: null, color: null };
+        function showPending() {
+          var parts = [];
+          if (pending.color) parts.push('色 ' + pending.color);
+          if (pending.size) parts.push('大きさ ' + pending.size + 'px');
+          msg.textContent = parts.length
+            ? '次に打つ文字: ' + parts.join('、') + '(文字を選んでから変えると、その文字が変わります)'
+            : '';
+        }
+        // 打ち終わった直後の文字(len文字)を、覚えていた大きさ・色の<span>で包む
+        function wrapJustTyped(len) {
+          if (!len || (!pending.size && !pending.color)) return;
+          var sel = window.getSelection();
+          if (!sel.rangeCount) return;
+          var r = sel.getRangeAt(0);
+          if (!r.collapsed || !paper.contains(r.startContainer)) return;
+          var node = r.startContainer;
+          var off = r.startOffset;
+          if (node.nodeType !== 3 || off < len) return;
+          var tr = document.createRange();
+          tr.setStart(node, off - len);
+          tr.setEnd(node, off);
+          var span = document.createElement('span');
+          if (pending.size) span.style.fontSize = pending.size + 'px';
+          if (pending.color) span.style.color = pending.color;
+          tr.surroundContents(span);
+          var last = span.lastChild;
+          var nr = document.createRange();
+          nr.setStart(last, last.nodeType === 3 ? last.length : last.childNodes.length);
+          nr.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          pending = { size: null, color: null };
+          msg.textContent = '';
+        }
+        function setStyle(kind, value) {
+          var range = (saved && !saved.collapsed) ? saved : lastNC;
+          if (range) {
+            msg.textContent = '';
+            styleRange(kind, value, range);
+          } else {
+            pending[kind] = value;
+            restore(saved);
+            showPending();
+          }
+        }
+        function runCmd(cmd) {
+          restore(saved);
+          document.execCommand('styleWithCSS', false, false);
+          document.execCommand(cmd, false, null);
+          keepSelection();
+          changed();
+        }
+        function toolBtn(label, aria, onClick, style) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mini';
+          b.textContent = label;
+          b.setAttribute('aria-label', aria);
+          if (style) b.style.cssText = style;
+          b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+          b.addEventListener('click', onClick);
+          return b;
+        }
+        function cmdBtn(label, aria, cmd, style) {
+          return toolBtn(label, aria, function () { runCmd(cmd); }, style);
+        }
+
+        var dirSel = document.createElement('select');
+        dirSel.className = 'doc-size';
+        dirSel.setAttribute('aria-label', '書く向き');
+        [['ltr', '左から書く'], ['top', '上から書く'], ['bottom', '下から書く'], ['right', '右から書く']].forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0];
+          op.textContent = o[1];
+          dirSel.appendChild(op);
+        });
+        dirSel.value = docDir;
+        dirSel.addEventListener('change', function () {
+          docDir = dirSel.value;
+          paper.dataset.dir = docDir;
+        });
+
+        var sizeSel = document.createElement('select');
+        sizeSel.className = 'doc-size';
+        sizeSel.setAttribute('aria-label', '文字の大きさ');
+        var ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = '大きさ';
+        sizeSel.appendChild(ph);
+        [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].forEach(function (px) {
+          var o = document.createElement('option');
+          o.value = String(px);
+          o.textContent = px + ' px';
+          sizeSel.appendChild(o);
+        });
+        sizeSel.addEventListener('change', function () {
+          var px = parseInt(sizeSel.value, 10);
+          sizeSel.value = '';
+          if (px) setStyle('size', px);
+        });
+
+        var colorLabel = document.createElement('span');
+        colorLabel.textContent = '文字色';
+        var picker = document.createElement('input');
+        picker.type = 'color';
+        picker.value = '#000000';
+        picker.className = 'doc-color';
+        picker.setAttribute('aria-label', '文字色を選ぶ');
+        var hexIn = document.createElement('input');
+        hexIn.type = 'text';
+        hexIn.className = 'doc-hex';
+        hexIn.value = '#000000';
+        hexIn.maxLength = 7;
+        hexIn.spellcheck = false;
+        hexIn.setAttribute('aria-label', '文字色の色コード');
+        picker.addEventListener('change', function () {
+          hexIn.value = picker.value;
+          hexIn.classList.remove('invalid');
+          setStyle('color', picker.value);
+        });
+        function applyHex() {
+          var hex = normalizeHex(hexIn.value);
+          if (!hex) {
+            hexIn.classList.add('invalid');
+            msg.textContent = '色コードが正しくありません(例: #ff0000)。';
+            return;
+          }
+          hexIn.classList.remove('invalid');
+          picker.value = hex;
+          setStyle('color', hex);
+        }
+        hexIn.addEventListener('input', function () {
+          var hex = normalizeHex(hexIn.value);
+          if (hex) {
+            hexIn.classList.remove('invalid');
+            picker.value = hex;
+          } else {
+            hexIn.classList.add('invalid');
+          }
+        });
+        hexIn.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); applyHex(); }
+        });
+
+        bar.appendChild(dirSel);
+        bar.appendChild(sizeSel);
+        bar.appendChild(colorLabel);
+        bar.appendChild(picker);
+        bar.appendChild(hexIn);
+        bar.appendChild(toolBtn('適用', '色コードの色を適用する', applyHex));
+        bar.appendChild(cmdBtn('B', '太字', 'bold', 'font-weight:700;'));
+        bar.appendChild(cmdBtn('I', '斜体', 'italic', 'font-style:italic;'));
+        bar.appendChild(cmdBtn('U', '下線', 'underline', 'text-decoration:underline;'));
+        bar.appendChild(cmdBtn('左', '左揃え', 'justifyLeft'));
+        bar.appendChild(cmdBtn('中', '中央揃え', 'justifyCenter'));
+        bar.appendChild(cmdBtn('右', '右揃え', 'justifyRight'));
+
+        function docCopy(cut) {
+          var range = (saved && !saved.collapsed) ? saved : lastNC;
+          if (!range) {
+            msg.textContent = (cut ? '切り取る' : '複製する') + '文字を選んでください。';
+            return;
+          }
+          restore(range);
+          var ok = false;
+          try { ok = document.execCommand(cut ? 'cut' : 'copy'); } catch (e) {}
+          keepSelection();
+          msg.textContent = ok
+            ? (cut ? '切り取りました。' : '複製しました。')
+            : (cut ? '切り取れませんでした。Ctrl+X を使ってください。' : '複製できませんでした。Ctrl+C を使ってください。');
+        }
+        function docPaste() {
+          clipRead(function (text) {
+            restore(saved);
+            var ok = false;
+            try { ok = document.execCommand('insertText', false, text); } catch (e) {}
+            keepSelection();
+            msg.textContent = ok ? '貼り付けました。' : '貼り付けできませんでした。Ctrl+V を使ってください。';
+          }, function () {
+            msg.textContent = 'ブラウザが貼り付けを許可していません。許可するか、Ctrl+V を使ってください。';
+          });
+        }
+        bar.appendChild(toolBtn('複製', '選んだ文字を複製(コピー)する', function () { docCopy(false); }));
+        bar.appendChild(toolBtn('切り取り', '選んだ文字を切り取る', function () { docCopy(true); }));
+        bar.appendChild(toolBtn('貼り付け', 'コピーした文字を貼り付ける', docPaste));
+
+        paper.addEventListener('input', function (e) {
+          if (e.inputType === 'insertText' && !e.isComposing && e.data) wrapJustTyped(e.data.length);
+          changed();
+        });
+        // 日本語入力は、確定した時点で包む
+        paper.addEventListener('compositionend', function (e) {
+          if (e.data) wrapJustTyped(e.data.length);
+          changed();
+        });
+        // 新しく選び直す・キーを打つときは、前の「選んだ状態」を忘れる
+        paper.addEventListener('pointerdown', function () { lastNC = null; });
+        paper.addEventListener('keydown', function () { lastNC = null; });
+        paper.addEventListener('paste', function (e) {
+          e.preventDefault();
+          var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+          document.execCommand('insertText', false, t);
+        });
+
+        /* ---- ファイル(.letx) ---- */
+        var fbar = document.createElement('div');
+        fbar.className = 'doc-bar';
+        var nameIn = document.createElement('input');
+        nameIn.type = 'text';
+        nameIn.className = 'np-name';
+        nameIn.value = docName;
+        nameIn.setAttribute('aria-label', 'ファイル名');
+        nameIn.addEventListener('input', function () { docName = nameIn.value; });
+        var extEl = document.createElement('span');
+        extEl.textContent = '.letx';
+        function letxText() { return serializeLetx(paper.innerHTML, docDir); }
+        function saveApp() {
+          var key = cleanFileName(docName) + '.letx';
+          function write() {
+            notePut(key, { name: key, text: letxText(), updated: Date.now(), folder: 'documents' }).then(function () {
+              filesChanged();
+              msg.textContent = '「' + key + '」を文書フォルダに保存しました。';
+            }).catch(function () {
+              msg.textContent = 'この環境ではアプリ内に保存できません。';
+            });
+          }
+          noteGet(key).then(function (ex) {
+            if (ex) askInline(msg, '「' + key + '」を上書きしますか?', write);
+            else write();
+          }).catch(function () {
+            msg.textContent = 'この環境ではアプリ内に保存できません。';
+          });
+        }
+        function savePc() {
+          var f = cleanFileName(docName) + '.letx';
+          downloadText(f, letxText());
+          msg.textContent = '「' + f + '」をパソコンに保存しました(ダウンロード)。';
+        }
+        function loadLetx(text, fileName) {
+          var p = parseLetx(text);
+          if (!p) {
+            msg.textContent = '「' + fileName + '」は文書書きで開ける形式(.letx)ではありません。';
+            return;
+          }
+          paper.innerHTML = sanitizeHtml(p.html);
+          docDir = p.dir;
+          paper.dataset.dir = docDir;
+          dirSel.value = docDir;
+          docName = splitFileName(fileName).name;
+          nameIn.value = docName;
+          saved = null;
+          lastNC = null;
+          changed();
+          msg.textContent = '「' + fileName + '」を開きました。';
+        }
+        var pcFile = document.createElement('input');
+        pcFile.type = 'file';
+        pcFile.hidden = true;
+        pcFile.addEventListener('change', function () {
+          var f = pcFile.files && pcFile.files[0];
+          if (!f) return;
+          if (f.size > 15 * 1024 * 1024) {
+            msg.textContent = '開けるファイルは15MBまでです。';
+            pcFile.value = '';
+            return;
+          }
+          var rd = new FileReader();
+          rd.onload = function () { loadLetx(String(rd.result), f.name); };
+          rd.onerror = function () { msg.textContent = 'ファイルを読み込めませんでした。'; };
+          rd.readAsText(f);
+          pcFile.value = '';
+        });
+        fbar.appendChild(nameIn);
+        fbar.appendChild(extEl);
+        fbar.appendChild(toolBtn('文書フォルダに保存', '文書フォルダに保存する', saveApp));
+        fbar.appendChild(toolBtn('パソコンに保存', 'パソコンに保存する', savePc));
+        fbar.appendChild(toolBtn('パソコンから開く', 'パソコンのファイルを開く', function () { pcFile.click(); }));
+        fbar.appendChild(pcFile);
+
+        var inbox = fileInbox.document;
+        delete fileInbox.document;
+        if (inbox) loadLetx(inbox.text, inbox.name);
+        appHandlers.document = function (rec) { loadLetx(rec.text, rec.name); };
+
+        body.appendChild(fbar);
+        body.appendChild(bar);
+        body.appendChild(scroll);
+        body.appendChild(msg);
+      }
+
+      /* ---------- 📁 エクスプローラ ----------
+         フォルダは「ホーム(総合)」「デスクトップ」「文書」。.tex と .letx は文書フォルダに標準で保存(IndexedDB)。
+         スタートメニューのアプリをデスクトップへドラッグ → ショートカット、ファイルをフォルダへドラッグ → 移動 */
+      function renderExplorer(body) {
+        body.classList.add('explorer');
+        var folders = FOLDERS;
+        var current = 'home';
+        var inbox = fileInbox.explorer;      // デスクトップの右クリックなどから「このフォルダで開く」
+        delete fileInbox.explorer;
+        if (inbox && inbox.folder) current = inbox.folder;
+        appHandlers.explorer = function (rec) { if (rec && rec.folder) go(rec.folder); };
+        var curMsg = null;
+        function say(t) { if (curMsg) curMsg.textContent = t || ''; }
+        var side = document.createElement('div');
+        side.className = 'ex-side';
+        var main = document.createElement('div');
+        main.className = 'ex-main';
+        body.appendChild(side);
+        body.appendChild(main);
+        makeDropTarget(main, function () { return current; }, say);
+
+        function onFiles() {
+          if (!body.isConnected) {
+            document.removeEventListener('kumanui:files', onFiles);
+            return;
+          }
+          render();
+        }
+        document.addEventListener('kumanui:files', onFiles);
+
+        function fmtSize(it) {
+          var n = it.blob ? it.blob.size : new Blob([it.text || '']).size;
+          return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+        }
+        function folderOf(it) { return it.folder || 'documents'; }
+        function go(id) { current = id; render(); }
+
+        function render() {
+          side.textContent = '';
+          folders.forEach(function (f) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ex-folder';
+            b.textContent = f.icon + ' ' + f.label;
+            b.setAttribute('aria-current', f.id === current ? 'true' : 'false');
+            b.addEventListener('click', function () { go(f.id); });
+            if (f.id !== 'home') makeDropTarget(b, f.id, say);
+            side.appendChild(b);
+          });
+
+          main.textContent = '';
+          var head = document.createElement('div');
+          head.className = 'ex-head';
+          var h = document.createElement('h2');
+          h.textContent = current === 'home' ? 'ホーム(総合)' : 'ホーム > ' + folderLabelOf(current);
+          var refresh = document.createElement('button');
+          refresh.type = 'button';
+          refresh.className = 'mini';
+          refresh.textContent = '更新';
+          refresh.addEventListener('click', render);
+          head.appendChild(h);
+          head.appendChild(refresh);
+          var list = document.createElement('div');
+          list.className = 'np-scroll';
+          var msg = document.createElement('div');
+          msg.className = 'np-msg';
+          curMsg = msg;
+          main.appendChild(head);
+          main.appendChild(list);
+          main.appendChild(msg);
+
+          function sub(text) {
+            var p = document.createElement('p');
+            p.className = 'ex-sub';
+            p.textContent = text;
+            list.appendChild(p);
+          }
+          function addRow(it, showFolder) {
+            var row = document.createElement('div');
+            row.className = 'np-row';
+            row.setAttribute('data-file-key', it.name);
+            makeDraggable(row, { type: 'file', key: it.name });
+            var open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'settings-item';
+            open.textContent = fileIconOf(it.name) + ' ' + it.name + '  ' + fmtSize(it) + '  ' +
+              new Date(it.updated).toLocaleString() + (showFolder ? '  [' + folderLabelOf(folderOf(it)) + ']' : '');
+            open.addEventListener('click', function () { sendFile(appForFile(it.name), it); });
+            var dl = document.createElement('button');
+            dl.type = 'button';
+            dl.className = 'mini';
+            dl.textContent = 'パソコンに保存';
+            dl.addEventListener('click', function () {
+              if (it.blob) downloadBlob(it.name, it.blob); else downloadText(it.name, it.text);
+              msg.textContent = '「' + it.name + '」をパソコンに保存しました(ダウンロード)。';
+            });
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'mini';
+            del.textContent = '削除';
+            del.addEventListener('click', function () {
+              askInline(msg, '「' + it.name + '」を削除しますか?', function () {
+                noteDel(it.name).then(filesChanged).catch(function () {
+                  msg.textContent = '削除できませんでした。';
+                });
+              });
+            });
+            row.appendChild(open);
+            row.appendChild(dl);
+            row.appendChild(del);
+            list.appendChild(row);
+          }
+          function addShortcutRow(sc) {
+            var def = defs[sc.app];
+            if (!def) return;
+            var row = document.createElement('div');
+            row.className = 'np-row';
+            row.setAttribute('data-shortcut-app', sc.app);
+            var open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'settings-item';
+            var ico = document.createElement('span');
+            ico.setAttribute('data-app-icon', sc.app);
+            setIcon(ico, sc.app);
+            open.appendChild(ico);
+            open.appendChild(document.createTextNode(' ' + def.title + '  (ショートカット)'));
+            open.addEventListener('click', function () { openWindow(sc.app); });
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'mini';
+            del.textContent = '削除';
+            del.setAttribute('aria-label', def.title + 'のショートカットを削除');
+            del.addEventListener('click', function () {
+              askInline(msg, def.title + ' のショートカットを削除しますか?(アプリは消えません)', function () {
+                scDel('app:' + sc.app).then(filesChanged).catch(function () {
+                  msg.textContent = '削除できませんでした。';
+                });
+              });
+            });
+            row.appendChild(open);
+            row.appendChild(del);
+            list.appendChild(row);
+          }
+
+          Promise.all([noteList(), scList()]).then(function (res) {
+            var items = res[0].sort(function (a, b) { return b.updated - a.updated; });
+            var shortcuts = res[1].filter(function (sc) { return defs[sc.app]; })
+              .sort(function (a, b) { return a.created - b.created; });
+            if (current === 'home') {
+              sub('フォルダ');
+              folders.filter(function (f) { return f.id !== 'home'; }).forEach(function (f) {
+                var count = items.filter(function (it) { return folderOf(it) === f.id; }).length;
+                if (f.id === 'desktop') count += shortcuts.length;
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'settings-item';
+                b.textContent = f.icon + ' ' + f.label + '(' + count + '件)';
+                b.addEventListener('click', function () { go(f.id); });
+                makeDropTarget(b, f.id, say);
+                list.appendChild(b);
+              });
+              sub('すべてのファイル');
+              if (!items.length) sub('まだファイルがありません。メモ帳・文書書き・ペイントで保存するとここに出ます。');
+              items.forEach(function (it) { addRow(it, true); });
+            } else {
+              var mine = items.filter(function (it) { return folderOf(it) === current; });
+              sub(current === 'desktop'
+                ? 'スタートメニューのアプリをここへドラッグするとショートカットになります。ファイルをここへドラッグすると移動します。'
+                : current === 'pictures'
+                  ? 'ペイントの「エクスプローラに保存」で保存した画像が入ります。ファイルをここへドラッグすると移動します。'
+                  : 'ファイルをここへドラッグすると移動します。');
+              if (current === 'desktop') shortcuts.forEach(addShortcutRow);
+              mine.forEach(function (it) { addRow(it, false); });
+              if (!mine.length && !(current === 'desktop' && shortcuts.length)) sub('まだ何もありません。');
+            }
+          }).catch(function () {
+            sub('この環境ではエクスプローラを使えません(IndexedDB が使えません)。');
+          });
+        }
+        render();
+      }
+
+      /* ---------- 🎨 ペイント ----------
+         ペン・消しゴム・塗りつぶし・直線・四角・丸・文字 / 縦横比の変更 / パレットとカラーコード /
+         パソコンの画像(.png .jpg .jpeg .gif)を開く / .png .jpg .jpeg .gif で保存 */
+      function downloadBlob(file, blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = file;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function hslToHex(h, sat, l) {
+        sat /= 100; l /= 100;
+        var k = function (n) { return (n + h / 30) % 12; };
+        var a = sat * Math.min(l, 1 - l);
+        var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+        function hx(v) { var t = Math.round(v * 255).toString(16); return t.length < 2 ? '0' + t : t; }
+        return '#' + hx(f(0)) + hx(f(8)) + hx(f(4));
+      }
+      // 1枚のGIFを作る(色は256色。R6×G7×B6の色に近づける)
+      function encodeGif(w, h, rgba) {
+        var rl = 6, gl = 7, bl = 6;
+        var out = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, w & 255, w >> 8, h & 255, h >> 8, 0xF7, 0, 0];
+        var r, g, b;
+        for (r = 0; r < rl; r++) for (g = 0; g < gl; g++) for (b = 0; b < bl; b++) {
+          out.push(Math.round(r * 255 / (rl - 1)), Math.round(g * 255 / (gl - 1)), Math.round(b * 255 / (bl - 1)));
+        }
+        for (var pad = rl * gl * bl; pad < 256; pad++) out.push(0, 0, 0);
+        out.push(0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0, 8);
+        var n = w * h;
+        var idx = new Uint8Array(n);
+        for (var p = 0, q = 0; p < n; p++, q += 4) {
+          idx[p] = Math.round(rgba[q] * (rl - 1) / 255) * gl * bl +
+                   Math.round(rgba[q + 1] * (gl - 1) / 255) * bl +
+                   Math.round(rgba[q + 2] * (bl - 1) / 255);
+        }
+        var CLEAR = 256, EOI = 257;
+        var bytes = [];
+        var cur = 0, shift = 0, size = 9, next = 258;
+        var dict = new Map();
+        function emit(code) {
+          cur |= code << shift;
+          shift += size;
+          while (shift >= 8) { bytes.push(cur & 255); cur >>>= 8; shift -= 8; }
+        }
+        emit(CLEAR);
+        var prefix = idx[0];
+        for (var i = 1; i < n; i++) {
+          var c = idx[i];
+          var key = (prefix << 8) | c;
+          var v = dict.get(key);
+          if (v !== undefined) {
+            prefix = v;
+          } else {
+            emit(prefix);
+            if (next === 4096) {
+              emit(CLEAR);
+              dict = new Map();
+              size = 9;
+              next = 258;
+            } else {
+              if (next >= (1 << size)) size++;
+              dict.set(key, next++);
+            }
+            prefix = c;
+          }
+        }
+        emit(prefix);
+        emit(EOI);
+        if (shift > 0) bytes.push(cur & 255);
+        for (var o = 0; o < bytes.length; o += 255) {
+          var len = Math.min(255, bytes.length - o);
+          out.push(len);
+          for (var j = 0; j < len; j++) out.push(bytes[o + j]);
+        }
+        out.push(0, 0x3B);
+        return new Uint8Array(out);
+      }
+
+      function renderPaint(body) {
+        body.classList.add('paint');
+        var tool = 'pen';
+        var color = '#000000';
+        var strokeW = 4;
+        var textSize = 32;
+        var textWeight = 400;
+        var fillShape = false;
+        var fileName = '絵';
+        var undo = [];
+        var redo = [];
+        var textEl = null;
+        var textPos = null;
+        var PAL_KEY = 'kumanui-paint-palette';
+        var custom = [];
+        try {
+          custom = (JSON.parse(localStorage.getItem(PAL_KEY) || '[]') || []).filter(function (c) {
+            return typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c);
+          }).slice(-24);
+        } catch (e) {}
+
+        var canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 600;
+        var ctx = canvas.getContext('2d', { willReadFrequently: true });
+        function fillWhite() { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        fillWhite();
+
+        var msg = document.createElement('div');
+        msg.className = 'np-msg';
+        function say(t) { msg.textContent = t || ''; }
+
+        function row() {
+          var r = document.createElement('div');
+          r.className = 'pt-row';
+          body.appendChild(r);
+          return r;
+        }
+        function lbl(r, text) {
+          var sp = document.createElement('span');
+          sp.textContent = text;
+          r.appendChild(sp);
+          return sp;
+        }
+        function numIn(r, value, min, max, onInput, aria) {
+          var el = document.createElement('input');
+          el.type = 'number';
+          el.min = String(min);
+          el.max = String(max);
+          el.value = String(value);
+          el.setAttribute('aria-label', aria);
+          el.addEventListener('input', function () {
+            var v = parseFloat(el.value);
+            if (!isNaN(v)) onInput(Math.max(min, Math.min(max, v)));
+          });
+          r.appendChild(el);
+          return el;
+        }
+        function btn(r, text, onClick, aria) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mini';
+          b.textContent = text;
+          if (aria) b.setAttribute('aria-label', aria);
+          b.addEventListener('click', onClick);
+          r.appendChild(b);
+          return b;
+        }
+        function selectIn(r, options, value, onChange, aria) {
+          var el = document.createElement('select');
+          el.setAttribute('aria-label', aria);
+          options.forEach(function (o) {
+            var op = document.createElement('option');
+            op.value = o[0];
+            op.textContent = o[1];
+            el.appendChild(op);
+          });
+          el.value = value;
+          el.addEventListener('change', function () { onChange(el.value); });
+          r.appendChild(el);
+          return el;
+        }
+
+        /* ---- 1段目: 道具と太さ ---- */
+        var r1 = row();
+        var toolBtns = {};
+        [['pen', 'ペン'], ['eraser', '消しゴム'], ['fill', '塗りつぶし'], ['line', '直線'],
+         ['rect', '四角'], ['ellipse', '丸'], ['text', '文字']].forEach(function (t) {
+          var b = btn(r1, t[1], function () { setTool(t[0]); });
+          b.classList.add('pt-tool');
+          toolBtns[t[0]] = b;
+        });
+        lbl(r1, '線の太さ');
+        numIn(r1, strokeW, 1, 200, function (v) { strokeW = v; }, '線の太さ(px)');
+        var fillLbl = document.createElement('label');
+        fillLbl.className = 'check';
+        var fillBox = document.createElement('input');
+        fillBox.type = 'checkbox';
+        fillBox.addEventListener('change', function () { fillShape = fillBox.checked; });
+        fillLbl.appendChild(fillBox);
+        var fillTxt = document.createElement('span');
+        fillTxt.textContent = '四角・丸を塗りつぶす';
+        fillLbl.appendChild(fillTxt);
+        r1.appendChild(fillLbl);
+        lbl(r1, '文字の大きさ');
+        numIn(r1, textSize, 6, 400, function (v) { textSize = v; }, '文字の大きさ(px)');
+        lbl(r1, '文字の太さ');
+        selectIn(r1, [['300', '細字'], ['400', '標準'], ['700', '太字'], ['900', '極太']], '400',
+          function (v) { textWeight = parseInt(v, 10); }, '文字の太さ');
+        function setTool(t) {
+          if (textEl) commitText();
+          tool = t;
+          Object.keys(toolBtns).forEach(function (k) {
+            toolBtns[k].setAttribute('aria-pressed', k === t ? 'true' : 'false');
+          });
+          canvas.style.cursor = t === 'text' ? 'text' : 'crosshair';
+        }
+
+        /* ---- 2段目: 色(カラーコードとパレット) ---- */
+        var r2 = row();
+        lbl(r2, '色');
+        var cur = document.createElement('span');
+        cur.className = 'pt-cur';
+        r2.appendChild(cur);
+        var picker = document.createElement('input');
+        picker.type = 'color';
+        picker.className = 'doc-color';
+        picker.setAttribute('aria-label', '色を選ぶ');
+        r2.appendChild(picker);
+        var hexIn = document.createElement('input');
+        hexIn.type = 'text';
+        hexIn.className = 'doc-hex';
+        hexIn.maxLength = 7;
+        hexIn.spellcheck = false;
+        hexIn.setAttribute('aria-label', 'カラーコード');
+        r2.appendChild(hexIn);
+        btn(r2, 'パレットに追加', function () {
+          var c = color.toLowerCase();
+          if (custom.indexOf(c) < 0) custom.push(c);
+          custom = custom.slice(-24);
+          try { localStorage.setItem(PAL_KEY, JSON.stringify(custom)); } catch (e) {}
+          buildPalette();
+        });
+        var swatches = document.createElement('div');
+        swatches.className = 'pt-swatches';
+        body.appendChild(swatches);
+        function paletteColors() {
+          var list = [];
+          for (var i = 0; i < 12; i++) {
+            var v = Math.round(255 - i * 255 / 11);
+            var t = v.toString(16);
+            list.push('#' + (t.length < 2 ? '0' + t : t).repeat(3));
+          }
+          [88, 75, 62, 48, 34, 22].forEach(function (l) {
+            for (var h = 0; h < 360; h += 30) list.push(hslToHex(h, l > 80 ? 85 : 80, l));
+          });
+          return list;
+        }
+        function buildPalette() {
+          swatches.textContent = '';
+          function add(c, isCustom) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pt-sw';
+            b.style.background = c;
+            b.setAttribute('data-c', c.toLowerCase());
+            b.setAttribute('aria-label', '色 ' + c + (isCustom ? '(追加した色)' : ''));
+            b.addEventListener('click', function () { setColor(c); });
+            swatches.appendChild(b);
+          }
+          paletteColors().forEach(function (c) { add(c, false); });
+          custom.forEach(function (c) { add(c, true); });
+          paintSwatches();
+        }
+        function paintSwatches() {
+          swatches.querySelectorAll('.pt-sw').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-c') === color.toLowerCase() ? 'true' : 'false');
+          });
+        }
+        function setColor(hex) {
+          color = hex;
+          cur.style.background = hex;
+          picker.value = hex;
+          hexIn.value = hex;
+          hexIn.classList.remove('invalid');
+          paintSwatches();
+        }
+        picker.addEventListener('input', function () { setColor(picker.value); });
+        hexIn.addEventListener('input', function () {
+          var h = normalizeHex(hexIn.value);
+          if (h) {
+            color = h;
+            cur.style.background = h;
+            picker.value = h;
+            hexIn.classList.remove('invalid');
+            paintSwatches();
+          } else {
+            hexIn.classList.add('invalid');
+          }
+        });
+        hexIn.addEventListener('blur', function () { setColor(color); });
+
+        /* ---- 3段目: 縦横比 ---- */
+        var r3 = row();
+        lbl(r3, '縦横比');
+        var ratios = [['1:1', '1:1'], ['4:3', '4:3'], ['3:2', '3:2'], ['16:9', '16:9'], ['21:9', '21:9'],
+          ['3:4', '3:4(縦)'], ['2:3', '2:3(縦)'], ['9:16', '9:16(縦)'], ['free', '自由(下の数字)']];
+        var arW, arH, longSel, stretchBox, sizeEl;
+        var ratioSel = selectIn(r3, ratios, '4:3', function (v) {
+          if (v === 'free') return;
+          var p = v.split(':');
+          arW.value = p[0];
+          arH.value = p[1];
+        }, '縦横比');
+        arW = numIn(r3, 4, 0.1, 100, function () { ratioSel.value = 'free'; }, '縦横比の横');
+        lbl(r3, ':');
+        arH = numIn(r3, 3, 0.1, 100, function () { ratioSel.value = 'free'; }, '縦横比の縦');
+        lbl(r3, '長いほうの辺');
+        longSel = selectIn(r3, [['400', '400 px'], ['800', '800 px'], ['1200', '1200 px'], ['1600', '1600 px']],
+          '800', function () {}, '長いほうの辺の長さ');
+        var stretchLbl = document.createElement('label');
+        stretchLbl.className = 'check';
+        stretchBox = document.createElement('input');
+        stretchBox.type = 'checkbox';
+        stretchLbl.appendChild(stretchBox);
+        var stretchTxt = document.createElement('span');
+        stretchTxt.textContent = 'いまの絵も合わせて伸ばす';
+        stretchLbl.appendChild(stretchTxt);
+        r3.appendChild(stretchLbl);
+        btn(r3, '縦横比を変える', applyAspect);
+        sizeEl = lbl(r3, '');
+        function sizeLabel() { sizeEl.textContent = '(いま ' + canvas.width + ' × ' + canvas.height + ' px)'; }
+        function applyAspect() {
+          if (textEl) commitText();
+          var rw = parseFloat(arW.value), rh = parseFloat(arH.value);
+          if (!(rw > 0 && rh > 0)) { say('縦横比の数字を入れてください。'); return; }
+          var L = parseInt(longSel.value, 10);
+          var nw, nh;
+          if (rw >= rh) { nw = L; nh = Math.max(1, Math.round(L * rh / rw)); }
+          else { nh = L; nw = Math.max(1, Math.round(L * rw / rh)); }
+          pushUndo();
+          var old = document.createElement('canvas');
+          old.width = canvas.width;
+          old.height = canvas.height;
+          old.getContext('2d').drawImage(canvas, 0, 0);
+          canvas.width = nw;
+          canvas.height = nh;
+          fillWhite();
+          if (stretchBox.checked) ctx.drawImage(old, 0, 0, nw, nh);
+          else ctx.drawImage(old, 0, 0);
+          sizeLabel();
+          say('縦横比を変えました(' + nw + ' × ' + nh + ' px)。');
+        }
+
+        /* ---- 4段目: 画像を開く・保存・やり直し ---- */
+        var r4 = row();
+        var openIn = document.createElement('input');
+        openIn.type = 'file';
+        openIn.accept = '.png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif';
+        openIn.hidden = true;
+        function loadImageBlob(f, name) {
+          if (!/\.(png|jpe?g|gif)$/i.test(name) && !/^image\/(png|jpeg|gif)$/.test(f.type)) {
+            say('開けるのは .png .jpg .jpeg .gif の画像です。');
+            return;
+          }
+          var url = URL.createObjectURL(f);
+          var img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            if (textEl) commitText();
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var k = Math.min(1, 1600 / Math.max(w, h));
+            var nw = Math.max(1, Math.round(w * k)), nh = Math.max(1, Math.round(h * k));
+            pushUndo();
+            canvas.width = nw;
+            canvas.height = nh;
+            fillWhite();
+            ctx.drawImage(img, 0, 0, nw, nh);
+            arW.value = String(w);
+            arH.value = String(h);
+            ratioSel.value = 'free';
+            nameIn.value = name.replace(/\.[^.]*$/, '') || '絵';
+            fileName = nameIn.value;
+            sizeLabel();
+            say('「' + name + '」を開きました' + (k < 1 ? '(大きいので縮小しました)' : '') + '。');
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            say('この画像は開けませんでした。');
+          };
+          img.src = url;
+        }
+        openIn.addEventListener('change', function () {
+          var f = openIn.files && openIn.files[0];
+          openIn.value = '';
+          if (f) loadImageBlob(f, f.name);
+        });
+        r4.appendChild(openIn);
+        btn(r4, '画像を開く(パソコンから)', function () { openIn.click(); });
+        var nameIn = document.createElement('input');
+        nameIn.type = 'text';
+        nameIn.className = 'np-name';
+        nameIn.value = fileName;
+        nameIn.setAttribute('aria-label', 'ファイル名');
+        nameIn.addEventListener('input', function () { fileName = nameIn.value; });
+        r4.appendChild(nameIn);
+        var fmtSel = selectIn(r4, [['png', '.png'], ['jpg', '.jpg'], ['jpeg', '.jpeg'], ['gif', '.gif']], 'png',
+          function () {}, '保存する形式');
+        function makeImageBlob(fmt, cb) {
+          if (fmt === 'gif') {
+            var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            cb(new Blob([encodeGif(canvas.width, canvas.height, data)], { type: 'image/gif' }));
+          } else {
+            canvas.toBlob(cb, fmt === 'png' ? 'image/png' : 'image/jpeg', 0.92);
+          }
+        }
+        function saveName() {
+          var base = cleanFileName(fileName).replace(/\.(png|jpe?g|gif)$/i, '') || '絵';
+          return base + '.' + fmtSel.value;
+        }
+        btn(r4, 'パソコンに保存', function () {
+          if (textEl) commitText();
+          var file = saveName();
+          makeImageBlob(fmtSel.value, function (blob) {
+            if (!blob) { say('保存できませんでした。'); return; }
+            downloadBlob(file, blob);
+            say('「' + file + '」を保存しました' + (fmtSel.value === 'gif' ? '(GIFは256色になります)' : '') + '。');
+          });
+        });
+        btn(r4, 'エクスプローラに保存', function () {
+          if (textEl) commitText();
+          var key = saveName();
+          function write() {
+            makeImageBlob(fmtSel.value, function (blob) {
+              if (!blob) { say('保存できませんでした。'); return; }
+              notePut(key, { name: key, kind: 'image', blob: blob, updated: Date.now(), folder: 'pictures' }).then(function () {
+                filesChanged();
+                say('「' + key + '」をエクスプローラの「画像」フォルダに保存しました。');
+              }).catch(function () {
+                say('この環境ではエクスプローラ(IndexedDB)に保存できません。');
+              });
+            });
+          }
+          noteGet(key).then(function (ex) {
+            if (ex) askInline(msg, '「' + key + '」を上書きしますか?', write);
+            else write();
+          }).catch(function () {
+            say('この環境ではエクスプローラ(IndexedDB)に保存できません。');
+          });
+        });
+        var undoBtn = btn(r4, '元に戻す', doUndo);
+        var redoBtn = btn(r4, 'やり直し', doRedo);
+        btn(r4, '全部消す', function () {
+          if (textEl) commitText();
+          pushUndo();
+          fillWhite();
+        });
+        function paintBtns() {
+          undoBtn.disabled = !undo.length;
+          redoBtn.disabled = !redo.length;
+        }
+
+        /* ---- 描く場所 ---- */
+        var stage = document.createElement('div');
+        stage.className = 'pt-stage';
+        var wrap = document.createElement('div');
+        wrap.className = 'pt-wrap';
+        wrap.appendChild(canvas);
+        stage.appendChild(wrap);
+        body.appendChild(stage);
+        body.appendChild(msg);
+
+        function snapLimit() {
+          return Math.max(3, Math.floor(80e6 / (canvas.width * canvas.height * 4)));
+        }
+        function pushUndo() {
+          undo.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          while (undo.length > snapLimit()) undo.shift();
+          redo.length = 0;
+          paintBtns();
+        }
+        function restoreSnap(snap) {
+          canvas.width = snap.width;
+          canvas.height = snap.height;
+          ctx.putImageData(snap, 0, 0);
+          sizeLabel();
+        }
+        function doUndo() {
+          if (textEl) commitText();
+          if (!undo.length) return;
+          redo.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          restoreSnap(undo.pop());
+          paintBtns();
+        }
+        function doRedo() {
+          if (!redo.length) return;
+          undo.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          restoreSnap(redo.pop());
+          paintBtns();
+        }
+
+        function floodFill(px, py, hex) {
+          var w = canvas.width, h = canvas.height;
+          var img = ctx.getImageData(0, 0, w, h);
+          var d = img.data;
+          var x0 = Math.max(0, Math.min(w - 1, Math.floor(px)));
+          var y0 = Math.max(0, Math.min(h - 1, Math.floor(py)));
+          var i0 = (y0 * w + x0) * 4;
+          var tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2], ta = d[i0 + 3];
+          var fr = parseInt(hex.slice(1, 3), 16), fg = parseInt(hex.slice(3, 5), 16), fb = parseInt(hex.slice(5, 7), 16);
+          if (tr === fr && tg === fg && tb === fb && ta === 255) return;
+          var vis = new Uint8Array(w * h);
+          function match(i) {
+            return Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) + Math.abs(d[i + 3] - ta) <= 32;
+          }
+          var stack = [x0, y0];
+          while (stack.length) {
+            var cy = stack.pop(), cx = stack.pop();
+            if (vis[cy * w + cx] || !match((cy * w + cx) * 4)) continue;
+            var lx = cx, rx = cx;
+            while (lx > 0 && !vis[cy * w + lx - 1] && match((cy * w + lx - 1) * 4)) lx--;
+            while (rx < w - 1 && !vis[cy * w + rx + 1] && match((cy * w + rx + 1) * 4)) rx++;
+            for (var x = lx; x <= rx; x++) {
+              var p = cy * w + x;
+              vis[p] = 1;
+              d[p * 4] = fr; d[p * 4 + 1] = fg; d[p * 4 + 2] = fb; d[p * 4 + 3] = 255;
+            }
+            [cy - 1, cy + 1].forEach(function (ny) {
+              if (ny < 0 || ny >= h) return;
+              var inRun = false;
+              for (var xx = lx; xx <= rx; xx++) {
+                var ok = !vis[ny * w + xx] && match((ny * w + xx) * 4);
+                if (ok && !inRun) { stack.push(xx, ny); inRun = true; }
+                else if (!ok) inRun = false;
+              }
+            });
+          }
+          ctx.putImageData(img, 0, 0);
+        }
+
+        function pos(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
+        }
+        function strokeSeg(a, b) {
+          ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : color;
+          ctx.lineWidth = strokeW;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        function drawShape(a, b) {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = strokeW;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          if (tool === 'line') {
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+            return;
+          }
+          if (tool === 'rect') {
+            ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+          } else {
+            ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2);
+          }
+          if (fillShape) ctx.fill(); else ctx.stroke();
+        }
+
+        var drawing = false, last = null, start = null, base = null;
+        canvas.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0) return;
+          var p = pos(e);
+          if (tool === 'text') { startText(p, e); return; }
+          if (textEl) commitText();
+          if (tool === 'fill') { pushUndo(); floodFill(p.x, p.y, color); return; }
+          pushUndo();
+          drawing = true;
+          start = p;
+          last = p;
+          canvas.setPointerCapture(e.pointerId);
+          if (tool === 'line' || tool === 'rect' || tool === 'ellipse') {
+            base = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          } else {
+            strokeSeg(p, p);
+          }
+        });
+        canvas.addEventListener('pointermove', function (e) {
+          if (!drawing) return;
+          var p = pos(e);
+          if (base) {
+            ctx.putImageData(base, 0, 0);
+            drawShape(start, p);
+          } else {
+            strokeSeg(last, p);
+            last = p;
+          }
+        });
+        function endDraw() { drawing = false; base = null; }
+        canvas.addEventListener('pointerup', endDraw);
+        canvas.addEventListener('pointercancel', endDraw);
+
+        function fontStr() {
+          return textWeight + ' ' + textSize + 'px "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif';
+        }
+        function startText(p, e) {
+          if (textEl) commitText();
+          var r = canvas.getBoundingClientRect();
+          var wr = wrap.getBoundingClientRect();
+          var k = r.width / canvas.width;
+          var inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'paint-text';
+          inp.style.left = (r.left - wr.left + p.x * k) + 'px';
+          inp.style.top = (r.top - wr.top + p.y * k) + 'px';
+          inp.style.fontSize = (textSize * k) + 'px';
+          inp.style.fontWeight = String(textWeight);
+          inp.style.color = color;
+          inp.setAttribute('aria-label', '書き込む文字');
+          inp.addEventListener('keydown', function (ev) {
+            if (ev.isComposing) return;
+            if (ev.key === 'Enter') { ev.preventDefault(); commitText(); }
+            else if (ev.key === 'Escape') { ev.preventDefault(); cancelText(); }
+          });
+          inp.addEventListener('blur', commitText);
+          wrap.appendChild(inp);
+          textEl = inp;
+          textPos = p;
+          e.preventDefault();
+          inp.focus();
+        }
+        function cancelText() {
+          if (!textEl) return;
+          var el = textEl;
+          textEl = null;
+          el.remove();
+        }
+        function commitText() {
+          if (!textEl) return;
+          var el = textEl;
+          var t = el.value;
+          textEl = null;
+          el.remove();
+          if (!t) return;
+          pushUndo();
+          ctx.fillStyle = color;
+          ctx.font = fontStr();
+          ctx.textBaseline = 'top';
+          ctx.fillText(t, textPos.x, textPos.y);
+        }
+
+        body.tabIndex = 0;
+        body.addEventListener('keydown', function (e) {
+          var t = e.target && e.target.tagName;
+          if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+          if (!(e.ctrlKey || e.metaKey)) return;
+          var k = e.key.toLowerCase();
+          if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+          else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); }
+        });
+
+        setColor(color);
+        buildPalette();
+        setTool('pen');
+        sizeLabel();
+        paintBtns();
+
+        // エクスプローラ・デスクトップから画像を開く
+        var inbox = fileInbox.paint;
+        delete fileInbox.paint;
+        appHandlers.paint = function (rec) { if (rec && rec.blob) loadImageBlob(rec.blob, rec.name); };
+        if (inbox && inbox.blob) loadImageBlob(inbox.blob, inbox.name);
+      }
+
+      // スタートメニューの並び順: エクスプローラ、設定、電卓、文書書き、ペイント、メモ帳
+      var defs = {
+        explorer: { icon: '📁', title: 'エクスプローラ', render: renderExplorer },
+        settings: { icon: '⚙️', title: '設定', render: renderSettings },
+        calculator: { icon: '🧮', title: '電卓', render: renderCalculator },
+        document: { icon: '📋', title: '文書書き', render: renderDocument },
+        paint: { icon: '🎨', title: 'ペイント', render: renderPaint },
+        notepad: { icon: '📝', title: 'メモ帳', render: renderNotepad }
+      };
+      var windowsEl = document.getElementById('windows');
+      var taskItems = document.getElementById('task-items');
+      var openWins = {};
+      var fileInbox = {};
+      var appHandlers = {};
+      var pins = {};
+      var tasks = {};
+      var topZ = 1;
+      var MIN_W = 260;
+      var MIN_H = 140;
+
+      function clampNum(v, min, max) {
+        return Math.min(Math.max(v, min), Math.max(min, max));
+      }
+      // 初めは左上・全体の大きさで表示しているので、動かす前にpx指定へ切り替える
+      function materialize(win) {
+        var c = windowsEl.getBoundingClientRect();
+        var r = win.getBoundingClientRect();
+        win.style.left = (r.left - c.left) + 'px';
+        win.style.top = (r.top - c.top) + 'px';
+        win.style.width = r.width + 'px';
+        win.style.height = r.height + 'px';
+      }
+      function trackPointer(el, e, onMove) {
+        el.setPointerCapture(e.pointerId);
+        function up() {
+          el.removeEventListener('pointermove', onMove);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+        }
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      }
+      function startDrag(win, bar, e) {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        materialize(win);
+        var c = windowsEl.getBoundingClientRect();
+        var sx = e.clientX, sy = e.clientY;
+        var sl = parseFloat(win.style.left), st = parseFloat(win.style.top);
+        var w = parseFloat(win.style.width);
+        trackPointer(bar, e, function (ev) {
+          win.style.left = clampNum(sl + ev.clientX - sx, 80 - w, c.width - 80) + 'px';
+          win.style.top = clampNum(st + ev.clientY - sy, 0, c.height - 40) + 'px';
+        });
+      }
+      function startResize(win, corner, handle, e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        materialize(win);
+        var c = windowsEl.getBoundingClientRect();
+        var sx = e.clientX, sy = e.clientY;
+        var sl = parseFloat(win.style.left), st = parseFloat(win.style.top);
+        var sr = sl + parseFloat(win.style.width);
+        var sb = st + parseFloat(win.style.height);
+        trackPointer(handle, e, function (ev) {
+          var dx = ev.clientX - sx, dy = ev.clientY - sy;
+          var l = sl, t = st, r = sr, b = sb;
+          if (corner.indexOf('l') >= 0) l = clampNum(sl + dx, 0, sr - MIN_W);
+          if (corner.indexOf('r') >= 0) r = clampNum(sr + dx, sl + MIN_W, c.width);
+          if (corner.indexOf('t') >= 0) t = clampNum(st + dy, 0, sb - MIN_H);
+          if (corner.indexOf('b') >= 0) b = clampNum(sb + dy, st + MIN_H, c.height);
+          win.style.left = l + 'px';
+          win.style.top = t + 'px';
+          win.style.width = (r - l) + 'px';
+          win.style.height = (b - t) + 'px';
+        });
+      }
+
+      function focusWindow(id) {
+        topZ += 1;
+        openWins[id].win.style.zIndex = topZ;
+      }
+      // エクスプローラなどから、ファイルをアプリに渡して開く
+      function sendFile(appId, rec) {
+        if (openWins[appId] && appHandlers[appId]) {
+          appHandlers[appId](rec);
+          restoreWindow(appId);
+        } else {
+          fileInbox[appId] = rec;
+          openWindow(appId);
+        }
+      }
+      function ensureTask(id) {
+        if (tasks[id]) return;
+        var def = defs[id];
+        var task = document.createElement('button');
+        task.className = 'task-item';
+        task.type = 'button';
+        task.setAttribute('aria-label', def.title);
+        task.setAttribute('data-app-icon', id);
+        setIcon(task, id);
+        task.addEventListener('click', function () {
+          if (openWins[id]) restoreWindow(id); else openWindow(id);
+        });
+        taskItems.appendChild(task);
+        tasks[id] = task;
+      }
+      // アイコンは「開いている」か「ピン止め」のとき出す。下線は開いているときだけ
+      function isMinimized(id) {
+        return !!openWins[id] && openWins[id].win.classList.contains('minimized');
+      }
+      function minimizeWindow(id) {
+        if (!openWins[id]) return;
+        openWins[id].win.classList.add('minimized');
+        syncTask(id);
+      }
+      function restoreWindow(id) {
+        if (!openWins[id]) return;
+        openWins[id].win.classList.remove('minimized');
+        syncTask(id);
+        focusWindow(id);
+      }
+      function syncTask(id) {
+        var isOpen = !!openWins[id];
+        if (isOpen || pins[id]) {
+          ensureTask(id);
+          tasks[id].classList.toggle('open', isOpen && !isMinimized(id));
+          tasks[id].classList.toggle('min', isMinimized(id));
+        } else if (tasks[id]) {
+          tasks[id].remove();
+          delete tasks[id];
+        }
+      }
+      function closeWindow(id) {
+        var w = openWins[id];
+        if (!w) return;
+        w.win.remove();
+        delete openWins[id];
+        delete appHandlers[id];
+        syncTask(id);
+      }
+      function openWindow(id) {
+        if (openWins[id]) { restoreWindow(id); return; }
+        var def = defs[id];
+        var win = document.createElement('section');
+        win.className = 'window';
+        win.setAttribute('role', 'dialog');
+        win.setAttribute('aria-label', def.title);
+
+        var bar = document.createElement('div');
+        bar.className = 'window-bar';
+        var title = document.createElement('span');
+        title.className = 'window-title';
+        var tIco = document.createElement('span');
+        tIco.setAttribute('data-app-icon', id);
+        setIcon(tIco, id);
+        title.appendChild(tIco);
+        title.appendChild(document.createTextNode(' ' + def.title));
+        var close = document.createElement('button');
+        close.className = 'window-close';
+        close.type = 'button';
+        close.setAttribute('aria-label', 'ウィンドウを閉じる');
+        close.textContent = '✕';
+        close.addEventListener('click', function () { closeWindow(id); });
+        var left = document.createElement('div');
+        left.className = 'window-left';
+        var backFn = null;
+        var back = document.createElement('button');
+        back.className = 'window-back';
+        back.type = 'button';
+        back.hidden = true;
+        back.setAttribute('aria-label', '一つ前に戻る');
+        back.textContent = '←';
+        back.addEventListener('click', function () { if (backFn) backFn(); });
+        left.appendChild(title);
+        left.appendChild(back);
+        var right = document.createElement('div');
+        right.className = 'window-right';
+        var fit = document.createElement('button');
+        fit.className = 'window-fit';
+        fit.type = 'button';
+        fit.setAttribute('aria-label', 'ウィンドウの大きさを変える(もう一度押すとその形で固定)');
+        fit.setAttribute('aria-pressed', 'false');
+        fit.textContent = '□';
+        fit.addEventListener('click', function () {
+          var on = !win.classList.contains('resizing');
+          win.classList.toggle('resizing', on);
+          fit.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        var mini = document.createElement('button');
+        mini.className = 'window-fit';
+        mini.type = 'button';
+        mini.setAttribute('aria-label', 'ウィンドウを隠す(タスクバーのアイコンを押すと元に戻る)');
+        mini.textContent = '○';
+        mini.addEventListener('click', function () { minimizeWindow(id); });
+        right.appendChild(mini);
+        right.appendChild(fit);
+        right.appendChild(close);
+        bar.appendChild(left);
+        bar.appendChild(right);
+        bar.addEventListener('pointerdown', function (e) { startDrag(win, bar, e); });
+
+        var body = document.createElement('div');
+        body.className = 'window-body';
+        var api = {
+          setBack: function (fn) { backFn = fn; back.hidden = !fn; }
+        };
+        if (def.render) def.render(body, api);
+
+        win.appendChild(bar);
+        win.appendChild(body);
+        [['tl', '┌'], ['tr', '┐'], ['bl', '└'], ['br', '┘']].forEach(function (c) {
+          var hnd = document.createElement('div');
+          hnd.className = 'corner corner-' + c[0];
+          hnd.textContent = c[1];
+          hnd.addEventListener('pointerdown', function (e) { startResize(win, c[0], hnd, e); });
+          win.appendChild(hnd);
+        });
+        win.addEventListener('pointerdown', function () { focusWindow(id); });
+        windowsEl.appendChild(win);
+
+        openWins[id] = { win: win };
+        syncTask(id);
+        focusWindow(id);
+      }
+
+      menu.addEventListener('click', function (e) {
+        var item = e.target.closest('[data-window]');
+        if (!item) return;
+        setOpen(false);
+        openWindow(item.getAttribute('data-window'));
+      });
+
+      /* ---------- ピン止め ---------- */
+      var PIN_KEY = 'kumanui-pins';
+      function savePins() {
+        try { localStorage.setItem(PIN_KEY, JSON.stringify(Object.keys(pins))); } catch (e) {}
+      }
+      function loadPins() {
+        try {
+          var raw = localStorage.getItem(PIN_KEY);
+          if (!raw) return;
+          JSON.parse(raw).forEach(function (id) { if (defs[id]) pins[id] = true; });
+        } catch (e) {}
+      }
+      loadPins();
+      Object.keys(defs).forEach(function (id) {
+        var def = defs[id];
+        var row = document.createElement('div');
+        row.className = 'menu-row';
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'menu-item';
+        item.setAttribute('data-window', id);
+        makeDraggable(item, { type: 'app', id: id });
+        var mIco = document.createElement('span');
+        mIco.setAttribute('data-app-icon', id);
+        setIcon(mIco, id);
+        item.appendChild(mIco);
+        item.appendChild(document.createTextNode(' ' + def.title));
+        var pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'pin';
+        pin.textContent = '📌';
+        function refreshPin() {
+          var on = !!pins[id];
+          pin.setAttribute('aria-pressed', on ? 'true' : 'false');
+          pin.setAttribute('aria-label', def.title + (on ? 'のピン止めを外す' : 'をピン止めする'));
+        }
+        pin.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (pins[id]) delete pins[id]; else pins[id] = true;
+          savePins();
+          refreshPin();
+          syncTask(id);
+        });
+        refreshPin();
+        var dsk = document.createElement('button');
+        dsk.type = 'button';
+        dsk.className = 'pin dsk';
+        dsk.textContent = '🧸';
+        dsk.setAttribute('data-app', id);
+        dsk.addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleDesktopShortcut(id);
+        });
+        row.appendChild(item);
+        row.appendChild(dsk);
+        row.appendChild(pin);
+        menu.appendChild(row);
+        syncTask(id);
+      });
+      Object.keys(defs).forEach(function (id) {
+        idbGet('app:' + id).then(function (blob) {
+          if (blob) applyAppIcon(id, blob);
+        }).catch(function () {});
+      });
+
+      iconBox = document.createElement('div');
+      iconBox.className = 'desktop-icons';
+      desktopEl.appendChild(iconBox);
+      makeDropTarget(desktopEl, 'desktop', null);
+      document.addEventListener('kumanui:files', renderDesktopIcons);
+      renderDesktopIcons();
+      loadTaskbarPos();
+      paintDeskButtons();
+      refreshDeskButtons();
+      document.addEventListener('kumanui:files', refreshDeskButtons);
+      initContextMenu();
+    })();
+  </script>
+</body>
+</html>
